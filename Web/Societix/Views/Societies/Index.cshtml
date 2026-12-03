@@ -1,0 +1,258 @@
+@model SocietyDirectoryResult
+@{
+    ViewData["Title"] = "Society Directory";
+    var q = Model.Query;
+    var isStudent = User.IsInRole("Student");
+    var hasSearch = !string.IsNullOrWhiteSpace(q.Search);
+
+    // Builds a directory link that keeps the current filters unless a value is overridden.
+    string Link(string? category, string? domain, int page = 1, string? sort = null, bool dropSearch = false) =>
+        Url.Action("Index", "Societies", new
+        {
+            search = dropSearch ? null : q.Search,
+            category = string.IsNullOrWhiteSpace(category) ? null : category,
+            domain = string.IsNullOrWhiteSpace(domain) ? null : domain,
+            sort = sort ?? q.Sort,
+            page = page > 1 ? page : (int?)null
+        }) ?? "#";
+
+    string StatusLabel(string s) => s switch { "Accepted" => "Member", "Pending" => "Applied", "Rejected" => "Not accepted", _ => "" };
+    string StatusClass(string s) => s switch { "Accepted" => "ok", "Pending" => "wait", "Rejected" => "no", _ => "" };
+
+    var sortOptions = new (string Value, string Label)[]
+    {
+        ("match", hasSearch ? "Best match" : "Recommended"),
+        ("az", "Name A to Z"),
+        ("za", "Name Z to A"),
+        ("popular", "Most applications"),
+        ("event", "Soonest event"),
+        ("recent", "Recently added")
+    };
+}
+
+<style>
+    .sxs-head{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;justify-content:space-between}
+    .sxs-bar{display:grid;grid-template-columns:minmax(220px,2fr) repeat(3,minmax(150px,1fr)) auto;gap:.6rem;margin:1.25rem 0 .9rem;align-items:center}
+    .sxs-search{position:relative}
+    .sxs-search i{position:absolute;left:.85rem;top:50%;transform:translateY(-50%);opacity:.55;pointer-events:none}
+    .sxs-search input{padding-left:2.4rem}
+    .sxs-bar .form-control,.sxs-bar .form-select{border-radius:11px;height:2.7rem}
+    .sxs-cats{display:flex;gap:.45rem;overflow-x:auto;padding-bottom:.4rem;margin-bottom:1rem;scrollbar-width:thin}
+    .sxs-pill{flex:none;display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .8rem;border-radius:999px;border:1px solid rgba(127,127,160,.32);color:inherit;text-decoration:none;font-size:.84rem;font-weight:600;transition:background .15s,border-color .15s,transform .15s}
+    .sxs-pill:hover{background:rgba(139,124,246,.1);color:inherit;transform:translateY(-1px)}
+    .sxs-pill.on{background:rgba(139,124,246,.2);border-color:#8B7CF6}
+    .sxs-pill small{opacity:.65;font-weight:500}
+    .sxs-pill:focus-visible,.sxs-card a:focus-visible,.sxs-page a:focus-visible{outline:2px solid #8B7CF6;outline-offset:2px}
+    .sxs-meta{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:space-between;margin-bottom:1rem;font-size:.88rem}
+    .sxs-active{display:flex;flex-wrap:wrap;gap:.4rem}
+    .sxs-x{display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .65rem;border-radius:999px;background:rgba(139,124,246,.14);border:1px solid rgba(139,124,246,.4);color:inherit;text-decoration:none;font-size:.8rem}
+    .sxs-x:hover{color:inherit;background:rgba(139,124,246,.24)}
+
+    .sxs-strip{margin-bottom:1.5rem}
+    .sxs-strip h2{font-size:1rem;margin:0 0 .6rem}
+    .sxs-card{display:flex;flex-direction:column;height:100%;transition:transform .18s,box-shadow .18s,border-color .18s}
+    .sxs-card:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(20,16,50,.14)}
+    .sxs-top{display:flex;gap:.8rem;align-items:center;margin-bottom:.7rem}
+    .sxs-logo{flex:none;width:3rem;height:3rem;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:700;letter-spacing:.02em;font-size:1.02rem}
+    .sxs-card h3{font-size:1.02rem;margin:0;line-height:1.25}
+    .sxs-card h3 a{color:inherit;text-decoration:none}
+    .sxs-card h3 a:hover{text-decoration:underline}
+    .sxs-cat{font-size:.76rem;opacity:.7}
+    .sxs-badges{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.6rem;min-height:1.3rem}
+    .sxs-badge{display:inline-flex;align-items:center;gap:.25rem;padding:.08rem .55rem;border-radius:999px;font-size:.7rem;font-weight:700;border:1px solid rgba(127,127,160,.4)}
+    .sxs-badge.ok{border-color:rgba(20,184,166,.6);background:rgba(20,184,166,.14)}
+    .sxs-badge.wait{border-color:rgba(245,158,11,.6);background:rgba(245,158,11,.14)}
+    .sxs-badge.no{border-color:rgba(244,63,94,.5);background:rgba(244,63,94,.1)}
+    .sxs-badge.hot{border-color:rgba(139,124,246,.6);background:rgba(139,124,246,.16)}
+    .sxs-desc{font-size:.9rem;opacity:.85;line-height:1.55;margin:0 0 .8rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    .sxs-domains{display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:.9rem}
+    .sxs-domains a,.sxs-domains span{padding:.12rem .55rem;border-radius:999px;font-size:.74rem;border:1px solid rgba(127,127,160,.3);color:inherit;text-decoration:none}
+    .sxs-domains a:hover{background:rgba(139,124,246,.12);color:inherit}
+    .sxs-facts{list-style:none;margin:auto 0 1rem;padding:.75rem 0 0;border-top:1px solid rgba(127,127,160,.18);display:grid;gap:.3rem;font-size:.8rem;opacity:.85}
+    .sxs-facts i{width:1.1rem;display:inline-block;opacity:.65}
+    .sxs-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+
+    .sxs-page{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;margin-top:1.75rem}
+    .sxs-page a,.sxs-page span{min-width:2.3rem;height:2.3rem;display:inline-grid;place-items:center;padding:0 .6rem;border-radius:10px;border:1px solid rgba(127,127,160,.3);color:inherit;text-decoration:none;font-size:.86rem;font-weight:600}
+    .sxs-page a:hover{background:rgba(139,124,246,.12);color:inherit}
+    .sxs-page .cur{background:rgba(139,124,246,.22);border-color:#8B7CF6}
+    .sxs-page .gap{border:0;min-width:1rem;padding:0}
+    .sxs-page .off{opacity:.4}
+    .sxs-empty{text-align:center;padding:3rem 1rem}
+    .sxs-empty i{font-size:2rem;opacity:.5;display:block;margin-bottom:.5rem}
+    @@media (max-width:991.98px){.sxs-bar{grid-template-columns:1fr 1fr}.sxs-search{grid-column:1/-1}}
+    @@media (max-width:575.98px){.sxs-bar{grid-template-columns:1fr}}
+    @@media (prefers-reduced-motion:reduce){.sxs-card,.sxs-pill{transition:none}.sxs-card:hover,.sxs-pill:hover{transform:none}}
+</style>
+
+<div class="sx-page-head sxs-head">
+    <div>
+        <h1>Society Directory</h1>
+        <p>@Model.TotalSocieties societies across @Model.TotalCategories categories. Find the ones that fit your interests and apply in a few clicks.</p>
+    </div>
+</div>
+
+<form asp-controller="Societies" asp-action="Index" method="get" class="sxs-bar" id="sxsForm" role="search">
+    <div class="sxs-search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" name="search" value="@q.Search" class="form-control" placeholder="Search by name, domain or activity" aria-label="Search societies" autocomplete="off" />
+    </div>
+    <select name="category" class="form-select" aria-label="Category" data-auto>
+        <option value="">All categories</option>
+        @foreach (var c in Model.Categories)
+        {
+            <option value="@c.Name" selected="@(string.Equals(c.Name, q.Category, StringComparison.OrdinalIgnoreCase))">@c.Name (@c.Count)</option>
+        }
+    </select>
+    <select name="domain" class="form-select" aria-label="Domain" data-auto>
+        <option value="">All domains</option>
+        @foreach (var d in Model.Domains)
+        {
+            <option value="@d.Name" selected="@(string.Equals(d.Name, q.Domain, StringComparison.OrdinalIgnoreCase))">@d.Name (@d.Count)</option>
+        }
+    </select>
+    <select name="sort" class="form-select" aria-label="Sort societies" data-auto>
+        @foreach (var o in sortOptions)
+        {
+            <option value="@o.Value" selected="@(o.Value == Model.Sort)">@o.Label</option>
+        }
+    </select>
+    <button class="sx-btn" type="submit"><i class="bi bi-search"></i> Search</button>
+</form>
+
+<nav class="sxs-cats" aria-label="Browse by category">
+    <a class="sxs-pill @(string.IsNullOrWhiteSpace(q.Category) ? "on" : "")" href="@Link(null, q.Domain)">All <small>@Model.Categories.Sum(c => c.Count)</small></a>
+    @foreach (var c in Model.Categories)
+    {
+        <a class="sxs-pill @(string.Equals(c.Name, q.Category, StringComparison.OrdinalIgnoreCase) ? "on" : "")" href="@Link(c.Name, q.Domain)">@c.Name <small>@c.Count</small></a>
+    }
+</nav>
+
+@if (Model.Suggested.Count > 0)
+{
+    <section class="sxs-strip" aria-label="Suggested for you">
+        <h2>Suggested for you</h2>
+        <div class="row g-3">
+            @foreach (var s in Model.Suggested)
+            {
+                <div class="col-md-4">
+                    <a class="sx-card d-flex gap-3 align-items-center text-decoration-none" style="color:inherit" asp-action="Details" asp-route-id="@s.Society.Id">
+                        <span class="sxs-logo" style="background:linear-gradient(135deg,@s.Color,@(s.Color)cc)">@s.Initials</span>
+                        <span>
+                            <strong class="d-block">@s.Society.Name</strong>
+                            <small class="sx-muted">@s.Reason</small>
+                        </span>
+                    </a>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+<div class="sxs-meta">
+    <span class="sx-muted" aria-live="polite">
+        @if (Model.MatchCount == 0) { <text>No societies found</text> }
+        else { <text>Showing @Model.FirstShown to @Model.LastShown of @Model.MatchCount @(Model.MatchCount == 1 ? "society" : "societies")</text> }
+    </span>
+    @if (Model.HasFilters)
+    {
+        <span class="sxs-active">
+            @if (!string.IsNullOrWhiteSpace(q.Search)) { <a class="sxs-x" href="@Link(q.Category, q.Domain, 1, null, true)">"@q.Search" <i class="bi bi-x-lg" aria-label="Remove search"></i></a> }
+            @if (!string.IsNullOrWhiteSpace(q.Category)) { <a class="sxs-x" href="@Link(null, q.Domain)">@q.Category <i class="bi bi-x-lg" aria-label="Remove category"></i></a> }
+            @if (!string.IsNullOrWhiteSpace(q.Domain)) { <a class="sxs-x" href="@Link(q.Category, null)">@q.Domain <i class="bi bi-x-lg" aria-label="Remove domain"></i></a> }
+            <a class="sxs-x" asp-action="Index">Clear all</a>
+        </span>
+    }
+</div>
+
+@if (Model.MatchCount == 0)
+{
+    <div class="sx-card sxs-empty">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <strong>No society matches these filters</strong>
+        <p class="sx-muted">Try fewer words, another category or a different domain.</p>
+        <a class="sx-btn" asp-action="Index">Show all societies</a>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var s in Model.Items)
+        {
+            var canApply = isStudent && s.Status != "Pending" && s.Status != "Accepted";
+            <div class="col-md-6 col-xl-4">
+                <article class="sx-card sxs-card">
+                    <div class="sxs-top">
+                        <span class="sxs-logo" style="background:linear-gradient(135deg,@s.Color,@(s.Color)cc)" aria-hidden="true">@s.Initials</span>
+                        <div>
+                            <h3><a asp-action="Details" asp-route-id="@s.Society.Id">@s.Society.Name</a></h3>
+                            <a class="sxs-cat" style="color:inherit" href="@Link(s.Category, q.Domain)">@s.Category</a>
+                        </div>
+                    </div>
+                    <div class="sxs-badges">
+                        @if (s.Status != "") { <span class="sxs-badge @StatusClass(s.Status)">@StatusLabel(s.Status)</span> }
+                        @if (s.Trending) { <span class="sxs-badge hot"><i class="bi bi-graph-up-arrow"></i> Trending</span> }
+                    </div>
+                    <p class="sxs-desc">@s.Society.Description</p>
+                    <div class="sxs-domains">
+                        @foreach (var d in s.Domains.Take(4)) { <a href="@Link(q.Category, d)">@d</a> }
+                        @if (s.Domains.Count > 4) { <span>+@(s.Domains.Count - 4)</span> }
+                    </div>
+                    <ul class="sxs-facts">
+                        <li><i class="bi bi-people"></i>@s.Applications @(s.Applications == 1 ? "application" : "applications")@(s.Members > 0 ? ", " + s.Members + " " + (s.Members == 1 ? "member" : "members") : "")</li>
+                        @if (s.AcceptanceRate is double ar) { <li><i class="bi bi-check2-circle"></i>@((ar * 100).ToString("0"))% of decided applications accepted</li> }
+                        @if (s.NextEvent is DateTime ne) { <li><i class="bi bi-calendar-event"></i>Next event @ne.ToString("d MMM")</li> }
+                        else { <li><i class="bi bi-calendar-x"></i>No upcoming events</li> }
+                    </ul>
+                    <div class="sxs-actions">
+                        <a class="sx-btn light sm" asp-action="Details" asp-route-id="@s.Society.Id">View details</a>
+                        @if (canApply)
+                        {
+                            <a class="sx-btn sm" asp-controller="Applications" asp-action="Index" asp-route-societyId="@s.Society.Id">@(s.Status == "Rejected" ? "Apply again" : "Apply")</a>
+                        }
+                        else if (s.Status == "Pending")
+                        {
+                            <a class="sx-btn light sm" asp-controller="Applications" asp-action="Track">Track application</a>
+                        }
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+
+    @if (Model.Pages > 1)
+    {
+        var from = Math.Max(1, Model.Page - 2);
+        var to = Math.Min(Model.Pages, Model.Page + 2);
+        <nav class="sxs-page" aria-label="Pages">
+            @if (Model.Page > 1) { <a href="@Link(q.Category, q.Domain, Model.Page - 1)" aria-label="Previous page"><i class="bi bi-chevron-left"></i></a> }
+            else { <span class="off"><i class="bi bi-chevron-left"></i></span> }
+            @if (from > 1)
+            {
+                <a href="@Link(q.Category, q.Domain, 1)">1</a>
+                if (from > 2) { <span class="gap">...</span> }
+            }
+            @for (int p = from; p <= to; p++)
+            {
+                if (p == Model.Page) { <span class="cur" aria-current="page">@p</span> }
+                else { <a href="@Link(q.Category, q.Domain, p)">@p</a> }
+            }
+            @if (to < Model.Pages)
+            {
+                if (to < Model.Pages - 1) { <span class="gap">...</span> }
+                <a href="@Link(q.Category, q.Domain, Model.Pages)">@Model.Pages</a>
+            }
+            @if (Model.Page < Model.Pages) { <a href="@Link(q.Category, q.Domain, Model.Page + 1)" aria-label="Next page"><i class="bi bi-chevron-right"></i></a> }
+            else { <span class="off"><i class="bi bi-chevron-right"></i></span> }
+        </nav>
+    }
+}
+
+@section Scripts {
+    <script>
+        // Selecting a category, domain or sort option applies it straight away.
+        document.querySelectorAll('#sxsForm [data-auto]').forEach(function (s) {
+            s.addEventListener('change', function () { s.form.submit(); });
+        });
+    </script>
+}

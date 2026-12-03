@@ -1,0 +1,173 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@{
+    ViewData["Title"] = "Privacy Policy";
+
+    // Optional: add  "Support": { "Email": "support@your-university.edu" }  to appsettings.json.
+    var contactEmail = Configuration["Support:Email"];
+
+    var sections = new (string Id, string Title)[]
+    {
+        ("about", "About this policy"),
+        ("collect", "Information we collect"),
+        ("use", "How we use your information"),
+        ("share", "Who can see your information"),
+        ("cookies", "Cookies and local storage"),
+        ("retention", "How long we keep information"),
+        ("security", "How we protect information"),
+        ("rights", "Your choices and rights"),
+        ("changes", "Changes to this policy"),
+        ("contact", "Contact")
+    };
+}
+
+<style>
+    .sxp{max-width:1080px;margin:0 auto;padding:1.5rem 1rem 3rem}
+    .sxp-head h1{font-size:2rem;margin:0 0 .35rem}
+    .sxp-head p{margin:0;opacity:.75}
+    .sxp-grid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:2.5rem;margin-top:2rem;align-items:start}
+    .sxp-toc{position:sticky;top:5rem}
+    .sxp-toc ol{list-style:none;margin:0;padding:0;border-left:2px solid rgba(127,127,160,.25)}
+    .sxp-toc a{display:block;padding:.4rem .9rem;margin-left:-2px;border-left:2px solid transparent;color:inherit;text-decoration:none;font-size:.88rem;opacity:.8}
+    .sxp-toc a:hover{opacity:1;border-left-color:#8B7CF6}
+    .sxp-toc a:focus-visible{outline:2px solid #8B7CF6;outline-offset:2px}
+    .sxp-summary{padding:1.1rem 1.25rem;border-radius:14px;background:rgba(139,124,246,.09);border:1px solid rgba(139,124,246,.3);margin-bottom:2rem}
+    .sxp-summary h2{font-size:1rem;margin:0 0 .6rem}
+    .sxp-summary ul{margin:0;padding-left:1.2rem;display:grid;gap:.3rem}
+    .sxp-body section{scroll-margin-top:5rem;margin-bottom:2.25rem}
+    .sxp-body h2{font-size:1.2rem;margin:0 0 .75rem}
+    .sxp-body p,.sxp-body li{line-height:1.7;max-width:70ch}
+    .sxp-body ul{padding-left:1.2rem}
+    .sxp-body li+li{margin-top:.3rem}
+    .sxp-table{width:100%;border-collapse:collapse;font-size:.92rem;margin:.5rem 0 1rem}
+    .sxp-table th,.sxp-table td{text-align:left;vertical-align:top;padding:.65rem .75rem;border-bottom:1px solid rgba(127,127,160,.22)}
+    .sxp-table th{font-weight:600;white-space:nowrap}
+    .sxp-scroll{overflow-x:auto}
+    @@media (max-width:860px){.sxp-grid{grid-template-columns:1fr;gap:1rem}.sxp-toc{position:static}.sxp-toc ol{display:flex;flex-wrap:wrap;gap:.25rem .5rem;border-left:0}.sxp-toc a{border:1px solid rgba(127,127,160,.3);border-radius:999px;margin:0;padding:.25rem .7rem}}
+</style>
+
+<div class="sxp">
+    <header class="sxp-head">
+        <h1>Privacy Policy</h1>
+        <p>Last updated 26 November 2026</p>
+    </header>
+
+    <div class="sxp-grid">
+        <nav class="sxp-toc" aria-label="On this page">
+            <ol>
+                @foreach (var s in sections)
+                {
+                    <li><a href="#@s.Id">@s.Title</a></li>
+                }
+            </ol>
+        </nav>
+
+        <div class="sxp-body">
+            <div class="sxp-summary">
+                <h2>The short version</h2>
+                <ul>
+                    <li>We collect only what Societix needs to run accounts, applications, events and announcements.</li>
+                    <li>Society admins can see the applications that are sent to their society.</li>
+                    <li>We do not sell your information or use it for advertising.</li>
+                    <li>You can ask us to correct or delete your information at any time.</li>
+                </ul>
+            </div>
+
+            <section id="about">
+                <h2>About this policy</h2>
+                <p>Societix is a university society management platform. Students use it to discover societies, apply for membership, track their applications and follow events and announcements. Society admins use it to manage their society and review applications.</p>
+                <p>This policy explains what information Societix collects, why we collect it, who can see it and what choices you have. By creating an account or using Societix you agree to the practices described here.</p>
+            </section>
+
+            <section id="collect">
+                <h2>Information we collect</h2>
+                <div class="sxp-scroll">
+                    <table class="sxp-table">
+                        <thead><tr><th>Category</th><th>What it includes</th><th>Who it applies to</th></tr></thead>
+                        <tbody>
+                            <tr><td>Account details</td><td>Name, username, email address, password and your role (student or admin).</td><td>Everyone</td></tr>
+                            <tr><td>Society details</td><td>Society name and the university verification letter you upload during registration.</td><td>Society admins</td></tr>
+                            <tr><td>Applications</td><td>The society you apply to, the reason you write, the status of the application (pending, accepted or rejected) and when it was submitted or updated.</td><td>Students</td></tr>
+                            <tr><td>Activity in Societix</td><td>Actions you take, such as submitting or withdrawing an application, which appear in your recent activity.</td><td>Everyone</td></tr>
+                            <tr><td>Technical data</td><td>Basic information your browser sends to our servers, such as your IP address and browser type, and records needed to keep the service secure.</td><td>Everyone</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>You choose what to write in application forms and profile fields. Please do not include sensitive personal details that are not needed for the application.</p>
+            </section>
+
+            <section id="use">
+                <h2>How we use your information</h2>
+                <ul>
+                    <li>To create and secure your account and to sign you in.</li>
+                    <li>To verify that society admins represent a society recognised by the university.</li>
+                    <li>To deliver your applications to the right society and show you their status.</li>
+                    <li>To show you events, announcements and recent activity relevant to you, and to highlight items that need your attention.</li>
+                    <li>To produce summary figures on the dashboard, such as the number of societies and monthly participation. These figures are totals and do not identify individual students.</li>
+                    <li>To prevent misuse, fix problems and keep Societix reliable.</li>
+                </ul>
+                <p>We do not use your information for advertising or sell it to anyone.</p>
+            </section>
+
+            <section id="share">
+                <h2>Who can see your information</h2>
+                <ul>
+                    <li><strong>Society admins</strong> can see the applications submitted to their own society, including the details you provide in the application. They cannot see applications you sent to other societies.</li>
+                    <li><strong>University staff</strong> responsible for society recognition may review verification letters and society details.</li>
+                    <li><strong>Service providers</strong> that host or help operate Societix may process data on our behalf, only to provide the service.</li>
+                    <li><strong>Legal and safety</strong> disclosures may be made where required by law or to protect the safety and rights of users.</li>
+                </ul>
+                <p>Other students cannot see your applications or your account details.</p>
+            </section>
+
+            <section id="cookies">
+                <h2>Cookies and local storage</h2>
+                <p>Societix uses a cookie to keep you signed in. It is necessary for the service to work and is removed when you sign out or when it expires. We do not use advertising or cross-site tracking cookies.</p>
+                <p>Some page elements, such as fonts and icons, may be loaded from content delivery networks. Those providers receive your IP address when your browser requests the files.</p>
+            </section>
+
+            <section id="retention">
+                <h2>How long we keep information</h2>
+                <p>We keep your account and application records while your account is active and for as long as they are needed to run the platform and keep accurate records for societies. When you ask us to delete your account, we delete or anonymise your personal information, unless we must keep certain records to meet a legal obligation or resolve a dispute.</p>
+            </section>
+
+            <section id="security">
+                <h2>How we protect information</h2>
+                <ul>
+                    <li>Access is limited by role. Students and admins can only reach the pages and data intended for their role.</li>
+                    <li>Passwords are stored in protected form and are never shown to other users or to society admins.</li>
+                    <li>Uploaded verification letters are available only to the people who need them to verify a society.</li>
+                </ul>
+                <p>No online service can promise perfect security. Choose a strong, unique password, keep it private and sign out on shared devices. If you think your account has been accessed without your permission, change your password and contact us.</p>
+            </section>
+
+            <section id="rights">
+                <h2>Your choices and rights</h2>
+                <ul>
+                    <li><strong>Access and correction.</strong> You can review and update your details from My Profile.</li>
+                    <li><strong>Withdraw an application.</strong> You can withdraw a pending application from Application Tracking.</li>
+                    <li><strong>Deletion.</strong> You can ask us to delete your account and the personal information linked to it.</li>
+                    <li><strong>Questions and complaints.</strong> You can ask how your information is used or raise a concern at any time.</li>
+                </ul>
+                <p>To make a request, contact us using the details below. We may ask you to confirm your identity first.</p>
+            </section>
+
+            <section id="changes">
+                <h2>Changes to this policy</h2>
+                <p>We may update this policy when Societix changes or when the law requires it. The date at the top of the page shows when it was last updated. If a change significantly affects how your information is used, we will tell you through Societix.</p>
+            </section>
+
+            <section id="contact">
+                <h2>Contact</h2>
+                @if (!string.IsNullOrWhiteSpace(contactEmail))
+                {
+                    <p>For privacy questions or requests, email <a href="mailto:@contactEmail">@contactEmail</a>.</p>
+                }
+                else
+                {
+                    <p>For privacy questions or requests, contact your university IT office or the Societix administrators at your university.</p>
+                }
+            </section>
+        </div>
+    </div>
+</div>
