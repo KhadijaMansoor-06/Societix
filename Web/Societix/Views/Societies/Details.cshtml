@@ -1,0 +1,227 @@
+@model SocietyDetailsViewModel
+@{
+    var c = Model.Card;
+    var s = c.Society;
+    ViewData["Title"] = s.Name;
+    var isStudent = User.IsInRole("Student");
+    var canApply = isStudent && c.Status != "Pending" && c.Status != "Accepted";
+    var today = DateTime.Today;
+
+    string RelDay(DateTime d)
+    {
+        var n = (d.Date - today).Days;
+        return n == 0 ? "Today" : n == 1 ? "Tomorrow" : "In " + n + " days";
+    }
+}
+
+<style>
+    .sd-back{display:inline-flex;align-items:center;gap:.4rem;margin-bottom:.9rem;font-size:.88rem;font-weight:600;color:var(--muted,#7B8498)}
+    .sd-back:hover{color:var(--navy,#172554)}
+
+    .sd-hero{margin-bottom:1.5rem;overflow:hidden;background:var(--card,#fff);border:1px solid var(--border,#E8EBF2);
+        border-radius:20px;box-shadow:var(--shadow,0 6px 20px rgba(23,37,84,.05))}
+    .sd-banner{height:110px;position:relative;background:linear-gradient(120deg,var(--navy,#172554) 0%,var(--royal,#3559A8) 100%)}
+    .sd-banner::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.18) 1px,transparent 1px);
+        background-size:18px 18px;mask-image:linear-gradient(to bottom,#000,transparent);-webkit-mask-image:linear-gradient(to bottom,#000,transparent)}
+    .sd-hero-body{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:1.25rem;padding:0 2rem 1.5rem;margin-top:-40px;position:relative}
+    .sd-id{display:flex;align-items:flex-end;gap:1.1rem;min-width:0}
+    .sd-logo{flex:none;width:88px;height:88px;border-radius:24px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:1.7rem;
+        border:5px solid #fff;box-shadow:0 12px 26px -10px rgba(23,37,84,.45)}
+    .sd-id h1{margin:0 0 .4rem;font-size:clamp(1.4rem,1.4vw + 1rem,1.85rem);font-weight:800;letter-spacing:-.02em;line-height:1.2;
+        color:var(--navy,#172554);overflow-wrap:anywhere}
+    .sd-sub{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
+    .sd-cat{padding:.2rem .7rem;border-radius:999px;background:var(--lav,#EEF0FF);color:var(--royal,#3559A8);font-size:.8rem;font-weight:700}
+    .sd-cat:hover{color:var(--navy,#172554);background:#E1E6FB}
+    .sd-badge{display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .7rem;border-radius:999px;font-size:.78rem;font-weight:700}
+    .sd-badge.ok{background:#DDF6F2;color:#0E7A6F}
+    .sd-badge.wait{background:#FEF3DC;color:#9A6200}
+    .sd-badge.no{background:#FDECEC;color:#B84444}
+    .sd-badge.hot{background:#EFEDFF;color:#5B4BD1}
+    .sd-actions{display:flex;gap:.6rem;flex-wrap:wrap}
+    .sd-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.65rem 1.2rem;border-radius:11px;font-weight:700;font-size:.9rem;
+        color:#fff;background:linear-gradient(135deg,var(--navy,#172554),var(--royal,#3559A8));box-shadow:0 8px 18px -10px rgba(23,37,84,.7);
+        transition:transform .15s,box-shadow .2s}
+    .sd-btn:hover{color:#fff;transform:translateY(-1px);box-shadow:0 12px 22px -10px rgba(23,37,84,.75)}
+    .sd-btn:focus-visible,.sd-chip:focus-visible,.sd-sim a:focus-visible,.sd-back:focus-visible,.sd-cat:focus-visible{outline:3px solid rgba(53,89,168,.4);outline-offset:2px}
+
+    .sd-card{margin-bottom:1.5rem;padding:1.35rem 1.5rem;background:var(--card,#fff);border:1px solid var(--border,#E8EBF2);
+        border-radius:var(--radius,16px);box-shadow:var(--shadow,0 6px 20px rgba(23,37,84,.05))}
+    .sd-card-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:1rem}
+    .sd-card-head h2{margin:0;font-size:1.05rem;font-weight:800;letter-spacing:-.01em;color:var(--navy,#172554)}
+    .sd-count{font-size:.82rem;font-weight:600;color:var(--muted,#7B8498)}
+    .sd-prose{margin:0;line-height:1.7;max-width:72ch}
+    .sd-muted{margin:0;color:var(--muted,#7B8498)}
+
+    .sd-list{list-style:none;margin:0;padding:0;display:grid;gap:.7rem}
+    .sd-list li{display:flex;gap:.75rem;line-height:1.5}
+    .sd-list i{flex:none;width:24px;height:24px;margin-top:.1rem;border-radius:8px;display:grid;place-items:center;font-size:.85rem;
+        background:#DDF6F2;color:#0E7A6F}
+
+    .sd-ev{display:flex;gap:1rem;padding:.9rem 0;border-bottom:1px solid var(--border,#E8EBF2)}
+    .sd-ev:first-of-type{padding-top:0}
+    .sd-ev:last-child{border-bottom:0;padding-bottom:0}
+    .sd-date{flex:none;display:flex;flex-direction:column;align-items:center;min-width:54px;padding:.5rem .6rem;border-radius:14px;height:fit-content;
+        background:linear-gradient(135deg,var(--lav,#EEF0FF),#E3F6F3);color:var(--royal,#3559A8);font-size:.7rem;font-weight:700;line-height:1.1;text-transform:uppercase}
+    .sd-date b{font-size:1.35rem;font-weight:800;color:var(--navy,#172554)}
+    .sd-ev-title{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;font-weight:800;color:var(--navy,#172554)}
+    .sd-rel{padding:.15rem .55rem;border-radius:999px;background:#DDF6F2;color:#0E7A6F;font-size:.72rem;font-weight:700}
+    .sd-ev-meta{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin-top:.2rem;font-size:.84rem;color:var(--muted,#7B8498)}
+    .sd-ev-meta i{margin-right:.35rem;color:var(--royal,#3559A8)}
+    .sd-ev p{margin:.4rem 0 0;font-size:.88rem;line-height:1.55;color:var(--muted,#7B8498)}
+
+    .sd-chips{display:flex;flex-wrap:wrap;gap:.5rem}
+    .sd-chip{padding:.35rem .85rem;border-radius:999px;background:var(--lav,#EEF0FF);color:var(--royal,#3559A8);font-size:.84rem;font-weight:600;
+        transition:background .2s,color .2s,transform .2s}
+    .sd-chip:hover{background:var(--navy,#172554);color:#fff;transform:translateY(-1px)}
+    .sd-hint{margin:0 0 .9rem;font-size:.86rem;color:var(--muted,#7B8498)}
+
+    .sd-info{display:flex;justify-content:space-between;gap:1rem;padding:.7rem 0;border-bottom:1px solid var(--border,#E8EBF2);font-size:.9rem}
+    .sd-info:first-of-type{padding-top:0}
+    .sd-info span{color:var(--muted,#7B8498);font-weight:600}
+    .sd-info b{text-align:right;font-weight:700;overflow-wrap:anywhere}
+    .sd-tiles{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin-top:1rem}
+    .sd-tile{padding:.8rem .9rem;border-radius:14px;background:linear-gradient(135deg,var(--lav,#EEF0FF),#F1FAF8)}
+    .sd-tile small{display:block;font-size:.76rem;font-weight:600;color:var(--muted,#7B8498)}
+    .sd-tile b{font-size:1.3rem;font-weight:800;color:var(--navy,#172554);font-variant-numeric:tabular-nums}
+    .sd-tile.wide{grid-column:1/-1}
+    .sd-meter{height:6px;margin-top:.5rem;border-radius:999px;background:#fff;overflow:hidden}
+    .sd-meter span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--royal,#3559A8),var(--teal,#14B8A6))}
+
+    .sd-sim a{display:flex;align-items:center;gap:.8rem;padding:.65rem .5rem;margin:0 -.5rem;border-radius:12px;color:var(--text,#202B45);transition:background .2s}
+    .sd-sim a:hover{background:var(--lav,#EEF0FF);color:var(--navy,#172554)}
+    .sd-mini{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:.85rem}
+    .sd-sim strong{display:block;font-weight:700}
+    .sd-sim small{color:var(--muted,#7B8498)}
+
+    @@media (max-width: 767.98px){
+        .sd-hero-body{flex-direction:column;align-items:flex-start;padding:0 1.25rem 1.25rem}
+        .sd-id{flex-direction:column;align-items:flex-start}
+        .sd-actions,.sd-actions .sd-btn{width:100%}
+    }
+    @@media (prefers-reduced-motion: reduce){
+        .sd-btn,.sd-chip{transition:none!important}
+        .sd-btn:hover,.sd-chip:hover{transform:none!important}
+    }
+</style>
+
+<a class="sd-back" asp-action="Index"><i class="bi bi-arrow-left"></i>All societies</a>
+
+<section class="sd-hero">
+    <div class="sd-banner"></div>
+    <div class="sd-hero-body">
+        <div class="sd-id">
+            <span class="sd-logo" style="background:linear-gradient(135deg,@c.Color,@(c.Color)cc)" aria-hidden="true">@c.Initials</span>
+            <div>
+                <h1>@s.Name</h1>
+                <div class="sd-sub">
+                    <a class="sd-cat" asp-action="Index" asp-route-category="@c.Category">@c.Category</a>
+                    @if (c.Status == "Accepted") { <span class="sd-badge ok"><i class="bi bi-patch-check"></i>You are a member</span> }
+                    else if (c.Status == "Pending") { <span class="sd-badge wait"><i class="bi bi-hourglass-split"></i>Application pending</span> }
+                    else if (c.Status == "Rejected") { <span class="sd-badge no">Previous application not accepted</span> }
+                    @if (c.Trending) { <span class="sd-badge hot"><i class="bi bi-graph-up-arrow"></i>Trending</span> }
+                </div>
+            </div>
+        </div>
+
+        <div class="sd-actions">
+            @if (canApply)
+            {
+                <a class="sd-btn" asp-controller="Applications" asp-action="Index" asp-route-societyId="@s.Id"><i class="bi bi-pencil-square"></i>@(c.Status == "Rejected" ? "Apply again" : "Apply now")</a>
+            }
+            else if (c.Status == "Pending")
+            {
+                <a class="sd-btn" asp-controller="Applications" asp-action="Track"><i class="bi bi-clipboard-check"></i>Track application</a>
+            }
+        </div>
+    </div>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="sd-card">
+            <div class="sd-card-head"><h2>About the society</h2></div>
+            <p class="sd-prose">@s.Description</p>
+        </div>
+
+        <div class="sd-card">
+            <div class="sd-card-head"><h2>What members do</h2></div>
+            @if (Model.Activities.Count > 0)
+            {
+                <ul class="sd-list">
+                    @foreach (var a in Model.Activities) { <li><i class="bi bi-check2" aria-hidden="true"></i><span>@a</span></li> }
+                </ul>
+            }
+            else { <p class="sd-muted">This society has not listed its activities yet.</p> }
+        </div>
+
+        <div class="sd-card">
+            <div class="sd-card-head">
+                <h2>Upcoming events</h2>
+                @if (Model.Events.Count > 0) { <span class="sd-count">@Model.Events.Count</span> }
+            </div>
+            @if (Model.Events.Count > 0)
+            {
+                foreach (var e in Model.Events)
+                {
+                    <div class="sd-ev">
+                        <div class="sd-date"><b>@e.Date.ToString("dd")</b>@e.Date.ToString("MMM")</div>
+                        <div>
+                            <div class="sd-ev-title">@e.Title <span class="sd-rel">@RelDay(e.Date)</span></div>
+                            <div class="sd-ev-meta">
+                                <span><i class="bi bi-clock"></i>@e.Date.ToString("ddd, d MMM yyyy")</span>
+                                @if (!string.IsNullOrWhiteSpace(e.Venue)) { <span><i class="bi bi-geo-alt"></i>@e.Venue</span> }
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(e.Description)) { <p>@e.Description</p> }
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <p class="sd-muted">No events are scheduled right now. New events appear here as soon as the society publishes them.</p>
+            }
+        </div>
+
+        <div class="sd-card">
+            <div class="sd-card-head"><h2>Domains</h2></div>
+            <p class="sd-hint">Areas you can contribute to. Select one to find other societies that offer it.</p>
+            <div class="sd-chips">
+                @foreach (var d in c.Domains) { <a class="sd-chip" asp-action="Index" asp-route-domain="@d">@d</a> }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="sd-card">
+            <div class="sd-card-head"><h2>Quick info</h2></div>
+            <div class="sd-info"><span>Eligibility</span><b>@s.Eligibility</b></div>
+            <div class="sd-info"><span>Recruitment</span><b>@s.Recruitment</b></div>
+            <div class="sd-tiles">
+                <div class="sd-tile"><small>Applications</small><b>@c.Applications</b></div>
+                <div class="sd-tile"><small>Members</small><b>@c.Members</b></div>
+                @if (c.AcceptanceRate is double ar)
+                {
+                    <div class="sd-tile wide">
+                        <small>Applications accepted</small>
+                        <b>@((ar * 100).ToString("0"))%</b>
+                        <div class="sd-meter" role="img" aria-label="@((ar * 100).ToString("0")) percent accepted"><span style="width:@((ar * 100).ToString("0"))%"></span></div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (Model.Similar.Count > 0)
+        {
+            <div class="sd-card sd-sim">
+                <div class="sd-card-head"><h2>Similar societies</h2></div>
+                @foreach (var x in Model.Similar)
+                {
+                    <a asp-action="Details" asp-route-id="@x.Society.Id">
+                        <span class="sd-mini" style="background:@x.Color" aria-hidden="true">@x.Initials</span>
+                        <span><strong>@x.Society.Name</strong><small>@x.Category</small></span>
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</div>

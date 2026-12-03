@@ -1,0 +1,35 @@
+@{
+    ViewData["Title"] = "Welcome";
+    ViewData["Theme"] = "student";
+}
+
+<div class="auth-head">
+    <h1>Welcome to Societix 👋</h1>
+    <p>Choose how you would like to sign in.</p>
+</div>
+
+<div class="role-grid">
+    <a class="role-card student" asp-action="Login" asp-route-role="Student">
+        <span class="ri"><i class="bi bi-mortarboard"></i></span>
+        <div>
+            <h3>Login as Student</h3>
+            <p>Explore societies, apply and track membership.</p>
+        </div>
+        <i class="bi bi-arrow-right-circle go"></i>
+    </a>
+
+    <a class="role-card admin" asp-action="Login" asp-route-role="Admin">
+        <span class="ri"><i class="bi bi-shield-lock"></i></span>
+        <div>
+            <h3>Login as Society Admin</h3>
+            <p>Manage your society, events and applications.</p>
+        </div>
+        <i class="bi bi-arrow-right-circle go"></i>
+    </a>
+</div>
+
+<div class="divider">New to Societix?</div>
+<p class="auth-foot">
+    <a asp-action="RegisterStudent">Register as Student</a> &nbsp;&middot;&nbsp;
+    <a asp-action="RegisterAdmin">Register as Admin</a>
+</p>

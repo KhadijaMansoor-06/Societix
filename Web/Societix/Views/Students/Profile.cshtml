@@ -1,0 +1,220 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "My Profile";
+    var initial = string.IsNullOrWhiteSpace(Model.FullName) ? "?" : Model.FullName.Trim().Substring(0, 1).ToUpper();
+}
+
+<style>
+    .pr-hero{margin-bottom:1.5rem;overflow:hidden;background:var(--card,#fff);border:1px solid var(--border,#E8EBF2);
+        border-radius:20px;box-shadow:var(--shadow,0 6px 20px rgba(23,37,84,.05))}
+    .pr-banner{height:120px;position:relative;background:linear-gradient(120deg,var(--navy,#172554) 0%,var(--royal,#3559A8) 100%)}
+    .pr-banner::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.18) 1px,transparent 1px);
+        background-size:18px 18px;mask-image:linear-gradient(to bottom,#000,transparent);-webkit-mask-image:linear-gradient(to bottom,#000,transparent)}
+    .pr-hero-body{display:flex;align-items:flex-end;gap:1.4rem;padding:0 2rem 1.4rem;margin-top:-52px;position:relative}
+    .pr-avatar{flex:none;width:112px;height:112px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:2.8rem;font-weight:800;
+        background:linear-gradient(135deg,var(--royal,#3559A8),var(--teal,#14B8A6));border:5px solid #fff;
+        box-shadow:0 12px 26px -10px rgba(23,37,84,.45);transition:transform .3s}
+    .pr-hero:hover .pr-avatar{transform:scale(1.04) rotate(-2deg)}
+    .pr-id{flex:1;min-width:0;padding-bottom:.3rem}
+    .pr-name{margin:0;font-size:clamp(1.4rem,1.4vw + 1rem,1.85rem);font-weight:800;letter-spacing:-.02em;color:var(--navy,#172554);overflow-wrap:anywhere}
+    .pr-handle{margin:.1rem 0 .6rem;font-weight:500;color:var(--muted,#7B8498);overflow-wrap:anywhere}
+    .pr-role{display:inline-flex;align-items:center;gap:.4rem;padding:.25rem .8rem;border-radius:999px;background:var(--lav,#EEF0FF);
+        color:var(--royal,#3559A8);font-size:.8rem;font-weight:700}
+    .pr-meta{display:flex;flex-direction:column;gap:.5rem;min-width:0;padding-bottom:.3rem}
+    .pr-chip{display:flex;align-items:center;gap:.7rem;padding:.55rem .9rem;border-radius:13px;background:var(--bg,#F7F8FC);border:1px solid var(--border,#E8EBF2);min-width:0}
+    .pr-chip>i{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#fff;color:var(--royal,#3559A8)}
+    .pr-chip small{display:block;font-size:.72rem;font-weight:600;line-height:1.1;color:var(--muted,#7B8498)}
+    .pr-chip b{display:block;font-size:.88rem;font-weight:700;overflow-wrap:anywhere}
+
+    .pr-figures{display:flex;margin:0;border-top:1px solid var(--border,#E8EBF2)}
+    .pr-figures>div{flex:1;display:flex;flex-direction:column-reverse;padding:.9rem 2rem}
+    .pr-figures>div+div{border-left:1px solid var(--border,#E8EBF2)}
+    .pr-figures dd{margin:0;font-size:1.4rem;font-weight:800;line-height:1.2;color:var(--navy,#172554)}
+    .pr-figures dt{display:flex;align-items:center;gap:.45rem;font-size:.82rem;font-weight:600;color:var(--muted,#7B8498)}
+    .pr-dot{width:8px;height:8px;border-radius:50%;background:var(--royal,#3559A8)}
+    .pr-dot.ok{background:var(--teal,#14B8A6)}
+    .pr-dot.wait{background:var(--amber,#F59E0B)}
+
+    .pr-card{height:100%;padding:1.6rem;background:var(--card,#fff);border:1px solid var(--border,#E8EBF2);border-radius:var(--radius,16px);
+        box-shadow:var(--shadow,0 6px 20px rgba(23,37,84,.05))}
+    .pr-card-head{display:flex;align-items:center;gap:.9rem;margin-bottom:1.4rem}
+    .pr-card-icon{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:1.25rem;color:var(--royal,#3559A8);
+        background:linear-gradient(135deg,var(--lav,#EEF0FF),#E3F6F3)}
+    .pr-card-head h2{margin:0;font-size:1.1rem;font-weight:800;letter-spacing:-.01em;color:var(--navy,#172554)}
+    .pr-card-head p{margin:.1rem 0 0;font-size:.85rem;color:var(--muted,#7B8498)}
+
+    .pr-field{margin-bottom:1.1rem}
+    .pr-field label{display:block;margin-bottom:.4rem;font-size:.84rem;font-weight:700;color:var(--navy,#172554)}
+    .pr-input{position:relative}
+    .pr-input>i.pr-lead{position:absolute;left:1rem;top:50%;transform:translateY(-50%);color:var(--muted,#7B8498);font-size:1.05rem;pointer-events:none;transition:color .2s}
+    .pr-input:focus-within>i.pr-lead{color:var(--royal,#3559A8)}
+    .pr-input .form-control{height:50px;padding:0 1rem 0 2.8rem;border-radius:13px;border:1.5px solid var(--border,#E8EBF2);background:#fff;
+        color:var(--text,#202B45);font-size:.94rem;font-weight:500;box-shadow:none;transition:border-color .2s,box-shadow .2s}
+    .pr-input .form-control:hover{border-color:#CBD3F2}
+    .pr-input .form-control:focus{border-color:var(--royal,#3559A8);box-shadow:0 0 0 4px rgba(53,89,168,.14)}
+    .pr-input .form-control[readonly]{background:var(--bg,#F7F8FC);color:var(--muted,#7B8498);border-style:dashed;cursor:not-allowed}
+    .pr-input .form-control[readonly]:focus{border-color:var(--border,#E8EBF2);box-shadow:none}
+    .pr-input.has-toggle .form-control{padding-right:3rem}
+    .pr-eye{position:absolute;right:.5rem;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:9px;
+        background:transparent;color:var(--muted,#7B8498);transition:background .2s,color .2s}
+    .pr-eye:hover{background:var(--lav,#EEF0FF);color:var(--royal,#3559A8)}
+    .pr-help{display:block;margin-top:.3rem;font-size:.78rem;color:var(--muted,#7B8498)}
+
+    .pr-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;margin-top:.5rem;padding:.75rem 1.5rem;border:0;border-radius:12px;
+        font-weight:700;font-size:.92rem;color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--navy,#172554),var(--royal,#3559A8));
+        box-shadow:0 8px 18px -10px rgba(23,37,84,.7);transition:transform .15s,box-shadow .2s}
+    .pr-btn:hover{transform:translateY(-1px);box-shadow:0 12px 22px -10px rgba(23,37,84,.75)}
+    .pr-btn:focus-visible,.pr-eye:focus-visible{outline:3px solid rgba(53,89,168,.4);outline-offset:2px}
+
+    @@media (max-width: 991.98px){
+        .pr-hero-body{flex-wrap:wrap}
+        .pr-meta{flex:1 1 100%;flex-direction:row;flex-wrap:wrap}
+        .pr-chip{flex:1 1 220px}
+    }
+    @@media (max-width: 767.98px){
+        .pr-banner{height:100px}
+        .pr-hero-body{flex-direction:column;align-items:center;text-align:center;padding:0 1.25rem 1.25rem;margin-top:-48px}
+        .pr-avatar{width:96px;height:96px;font-size:2.4rem}
+        .pr-meta{width:100%;flex-direction:column}
+        .pr-chip{text-align:left}
+        .pr-figures>div{padding:.8rem 1rem;text-align:center;align-items:center}
+        .pr-card{padding:1.3rem}
+    }
+    @@media (max-width: 575.98px){
+        .pr-btn{width:100%}
+        .pr-figures dt{font-size:.74rem}
+    }
+    @@media (prefers-reduced-motion: reduce){
+        .pr-avatar,.pr-btn{transition:none!important}
+        .pr-hero:hover .pr-avatar,.pr-btn:hover{transform:none!important}
+    }
+</style>
+
+<section class="pr-hero">
+    <div class="pr-banner"></div>
+    <div class="pr-hero-body">
+        <div class="pr-avatar" aria-hidden="true">@initial</div>
+
+        <div class="pr-id">
+            <h1 class="pr-name">@Model.FullName</h1>
+            <div class="pr-handle">@("@" + Model.UserName)</div>
+            <span class="pr-role"><i class="bi bi-mortarboard"></i>Student</span>
+        </div>
+
+        <div class="pr-meta">
+            <div class="pr-chip">
+                <i class="bi bi-envelope"></i>
+                <div><small>Email</small><b>@Model.Email</b></div>
+            </div>
+            <div class="pr-chip">
+                <i class="bi bi-calendar3"></i>
+                <div><small>Joined</small><b>@Model.JoinedOn.ToString("dd MMM yyyy")</b></div>
+            </div>
+        </div>
+    </div>
+
+    <dl class="pr-figures">
+        <div><dd>@Model.Total</dd><dt><span class="pr-dot"></span>Applications</dt></div>
+        <div><dd>@Model.Accepted</dd><dt><span class="pr-dot ok"></span>Accepted</dt></div>
+        <div><dd>@Model.Pending</dd><dt><span class="pr-dot wait"></span>Pending</dt></div>
+    </dl>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="pr-card">
+            <div class="pr-card-head">
+                <span class="pr-card-icon"><i class="bi bi-person-lines-fill"></i></span>
+                <div>
+                    <h2>Personal information</h2>
+                    <p>Keep your name and email up to date.</p>
+                </div>
+            </div>
+
+            <form asp-controller="Students" asp-action="UpdateProfile" method="post" class="sx-form">
+                <div class="pr-field">
+                    <label for="pr-fullName">Full name</label>
+                    <div class="pr-input">
+                        <i class="bi bi-person pr-lead"></i>
+                        <input id="pr-fullName" name="fullName" value="@Model.FullName" class="form-control" autocomplete="name" required />
+                    </div>
+                </div>
+
+                <div class="pr-field">
+                    <label for="pr-userName">Username</label>
+                    <div class="pr-input">
+                        <i class="bi bi-lock pr-lead"></i>
+                        <input id="pr-userName" value="@Model.UserName" class="form-control" readonly />
+                    </div>
+                    <small class="pr-help">Your username can't be changed.</small>
+                </div>
+
+                <div class="pr-field">
+                    <label for="pr-email">Email</label>
+                    <div class="pr-input">
+                        <i class="bi bi-envelope pr-lead"></i>
+                        <input id="pr-email" name="email" type="email" value="@Model.Email" class="form-control" autocomplete="email" required />
+                    </div>
+                </div>
+
+                <button type="submit" class="pr-btn"><i class="bi bi-check2-circle"></i>Save changes</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="pr-card">
+            <div class="pr-card-head">
+                <span class="pr-card-icon"><i class="bi bi-shield-lock"></i></span>
+                <div>
+                    <h2>Change password</h2>
+                    <p>Use a strong password you don't use elsewhere.</p>
+                </div>
+            </div>
+
+            <form asp-controller="Students" asp-action="ChangePassword" method="post" class="sx-form">
+                <div class="pr-field">
+                    <label for="pr-currentPassword">Current password</label>
+                    <div class="pr-input has-toggle">
+                        <i class="bi bi-lock pr-lead"></i>
+                        <input id="pr-currentPassword" name="currentPassword" type="password" class="form-control" autocomplete="current-password" required />
+                        <button type="button" class="pr-eye" data-pr-toggle="pr-currentPassword" aria-label="Show or hide password"><i class="bi bi-eye"></i></button>
+                    </div>
+                </div>
+
+                <div class="pr-field">
+                    <label for="pr-newPassword">New password</label>
+                    <div class="pr-input has-toggle">
+                        <i class="bi bi-key pr-lead"></i>
+                        <input id="pr-newPassword" name="newPassword" type="password" class="form-control" autocomplete="new-password" required />
+                        <button type="button" class="pr-eye" data-pr-toggle="pr-newPassword" aria-label="Show or hide password"><i class="bi bi-eye"></i></button>
+                    </div>
+                </div>
+
+                <div class="pr-field">
+                    <label for="pr-confirmPassword">Confirm new password</label>
+                    <div class="pr-input has-toggle">
+                        <i class="bi bi-key-fill pr-lead"></i>
+                        <input id="pr-confirmPassword" name="confirmPassword" type="password" class="form-control" autocomplete="new-password" required />
+                        <button type="button" class="pr-eye" data-pr-toggle="pr-confirmPassword" aria-label="Show or hide password"><i class="bi bi-eye"></i></button>
+                    </div>
+                </div>
+
+                <button type="submit" class="pr-btn"><i class="bi bi-key"></i>Update password</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('[data-pr-toggle]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var input = document.getElementById(btn.getAttribute('data-pr-toggle'));
+            var icon = btn.querySelector('i');
+            if (!input) return;
+            var show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+        });
+    });
+</script>

@@ -1,0 +1,58 @@
+@model LoginViewModel
+@{
+    var isAdmin = Model.Role == "Admin";
+    ViewData["Title"] = isAdmin ? "Admin Login" : "Student Login";
+    ViewData["Theme"] = isAdmin ? "admin" : "student";
+}
+
+<div class="auth-head">
+    <span class="role-badge"><i class="bi @(isAdmin ? "bi-shield-lock" : "bi-mortarboard")"></i>@(isAdmin ? "Society Admin" : "Student")</span>
+    <h1>Sign in to your account</h1>
+    <p>Enter your username and password to continue.</p>
+</div>
+
+@if (TempData["Success"] is string ok)
+{
+    <div class="auth-alert ok"><i class="bi bi-check-circle-fill"></i><div>@ok</div></div>
+}
+@if (!ViewData.ModelState.IsValid && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+{
+    <div class="auth-alert err"><i class="bi bi-exclamation-triangle-fill"></i>
+        <div>@foreach (var e in ViewData.ModelState[string.Empty]!.Errors) { <div>@e.ErrorMessage</div> }</div>
+    </div>
+}
+
+<form asp-action="Login" method="post" novalidate>
+    <input type="hidden" asp-for="Role" />
+
+    <div class="f-group">
+        <label asp-for="UserName">Username</label>
+        <div class="f-input">
+            <i class="bi bi-person lead"></i>
+            <input asp-for="UserName" type="text" placeholder="Enter your username" autocomplete="username" autofocus />
+        </div>
+        <span asp-validation-for="UserName" class="f-err"></span>
+    </div>
+
+    <div class="f-group">
+        <label asp-for="Password">Password</label>
+        <div class="f-input">
+            <i class="bi bi-lock lead"></i>
+            <input asp-for="Password" type="password" placeholder="Enter your password" autocomplete="current-password" />
+            <button type="button" data-toggle-pw aria-label="Show password"><i class="bi bi-eye"></i></button>
+        </div>
+        <span asp-validation-for="Password" class="f-err"></span>
+    </div>
+
+    <label class="f-check"><input asp-for="RememberMe" type="checkbox" /> Keep me signed in</label>
+
+    <button type="submit" class="btn-auth">Login <i class="bi bi-arrow-right ms-1"></i></button>
+</form>
+
+<p class="auth-foot">
+    Don't have an account?
+    <a asp-action="@(isAdmin ? "RegisterAdmin" : "RegisterStudent")">Register here</a>
+</p>
+<p class="auth-foot" style="margin-top:.5rem">
+    <a asp-action="Index"><i class="bi bi-arrow-left"></i> Choose a different role</a>
+</p>

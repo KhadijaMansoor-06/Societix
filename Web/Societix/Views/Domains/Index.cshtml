@@ -1,0 +1,228 @@
+@{
+    ViewData["Title"] = "Domains";
+    var map = (SortedDictionary<string, List<(int Id, string Name)>>)ViewBag.Map;
+
+    var icons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Media"] = "bi-camera-video", ["Events"] = "bi-calendar-event", ["Management"] = "bi-kanban",
+        ["Technical"] = "bi-cpu", ["Design"] = "bi-palette", ["Public Speaking"] = "bi-mic",
+        ["Research"] = "bi-search", ["Outreach"] = "bi-megaphone", ["Volunteering"] = "bi-heart",
+        ["Photo Editing"] = "bi-camera", ["Podcasting"] = "bi-broadcast", ["Sustainability"] = "bi-tree",
+        ["Machine Learning"] = "bi-robot", ["Web Development"] = "bi-globe", ["Mentorship"] = "bi-people"
+    };
+
+    var ordered = map
+        .OrderByDescending(x => x.Value.Count)
+        .ThenBy(x => x.Key, StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    var totalSocieties = map.Values.SelectMany(v => v.Select(s => s.Id)).Distinct().Count();
+    var maxCount = ordered.Count > 0 ? ordered.Max(x => x.Value.Count) : 0;
+    var minCount = ordered.Count > 0 ? ordered.Min(x => x.Value.Count) : 0;
+}
+
+<style>
+    .dx-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;margin-bottom:1.25rem;
+        padding:1.6rem 2rem;border-radius:20px;color:#fff;
+        background:linear-gradient(120deg,var(--navy,#172554) 0%,var(--royal,#3559A8) 100%);position:relative;overflow:hidden}
+    .dx-hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.16) 1px,transparent 1px);
+        background-size:18px 18px;mask-image:linear-gradient(to bottom,#000,transparent);-webkit-mask-image:linear-gradient(to bottom,#000,transparent)}
+    .dx-hero>*{position:relative}
+    .dx-hero h1{margin:0 0 .3rem;font-size:1.75rem;font-weight:800;letter-spacing:-.02em}
+    .dx-hero p{margin:0;max-width:52ch;color:#D6DEF7}
+    .dx-figures{display:flex;gap:2rem;margin:0}
+    .dx-figures div{display:flex;flex-direction:column-reverse}
+    .dx-figures dd{margin:0;font-size:1.6rem;font-weight:800;line-height:1.1}
+    .dx-figures dt{font-size:.8rem;font-weight:600;color:#C9D3F2}
+
+    .dx-search{display:flex;align-items:center;gap:.6rem;max-width:420px;margin-bottom:1.5rem;padding:.2rem .9rem;height:46px;
+        background:#fff;border:1px solid var(--border,#E8EBF2);border-radius:13px;color:var(--muted,#7B8498);
+        transition:border-color .2s,box-shadow .2s}
+    .dx-search:focus-within{border-color:var(--royal,#3559A8);box-shadow:0 0 0 4px rgba(53,89,168,.14)}
+    .dx-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text,#202B45);font-weight:500}
+
+    .dx-card{position:relative;display:flex;flex-direction:column;height:100%;padding:1.3rem;overflow:hidden;
+        color:var(--text,#202B45);background:var(--card,#fff);border:1px solid var(--border,#E8EBF2);border-radius:var(--radius,16px);
+        box-shadow:var(--shadow,0 6px 20px rgba(23,37,84,.05));transition:transform .2s,box-shadow .2s,border-color .2s}
+    .dx-card::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--royal,#3559A8),var(--teal,#14B8A6));
+        opacity:0;transition:opacity .2s}
+    .dx-card:hover{transform:translateY(-4px);border-color:#CBD3F2;box-shadow:0 16px 34px rgba(23,37,84,.12);color:var(--text,#202B45)}
+    .dx-card:hover::after{opacity:1}
+    .dx-card:focus-visible,.dx-sc:focus-visible{outline:3px solid rgba(53,89,168,.4);outline-offset:2px}
+
+    .dx-top{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;margin-bottom:1rem}
+    .dx-icon{width:50px;height:50px;border-radius:15px;display:grid;place-items:center;font-size:1.45rem;color:var(--royal,#3559A8);
+        background:linear-gradient(135deg,var(--lav,#EEF0FF),#E3F6F3);transition:transform .25s}
+    .dx-card:hover .dx-icon{transform:scale(1.08) rotate(-4deg)}
+    .dx-flag{padding:.25rem .65rem;border-radius:999px;font-size:.74rem;font-weight:700;color:#0E7A6F;background:#DDF6F2}
+    .dx-name{margin:0 0 .2rem;font-size:1.15rem;font-weight:800;letter-spacing:-.01em;color:var(--navy,#172554)}
+    .dx-count{margin:0 0 .9rem;font-size:.86rem;color:var(--muted,#7B8498)}
+    .dx-meter{height:6px;border-radius:999px;background:var(--lav,#EEF0FF);overflow:hidden}
+    .dx-meter span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--royal,#3559A8),var(--teal,#14B8A6))}
+    .dx-meter-text{margin:.4rem 0 1.1rem;font-size:.78rem;font-weight:600;color:var(--muted,#7B8498)}
+
+    .dx-preview{display:flex;align-items:center;gap:.75rem;margin-top:auto;padding-top:1rem;border-top:1px solid var(--border,#E8EBF2)}
+    .dx-stack{display:flex;flex:none}
+    .dx-stack span,.dx-mark{display:grid;place-items:center;color:#fff;font-weight:800;
+        background:linear-gradient(135deg,var(--teal,#14B8A6),var(--royal,#3559A8))}
+    .dx-stack span{width:30px;height:30px;border-radius:50%;border:2px solid #fff;font-size:.78rem}
+    .dx-stack span+span{margin-left:-9px}
+    .dx-names{flex:1;min-width:0;font-size:.82rem;color:var(--muted,#7B8498);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .dx-go{flex:none;color:var(--royal,#3559A8);transition:transform .2s}
+    .dx-card:hover .dx-go{transform:translateX(3px)}
+
+    .dx-nores{padding:2.5rem 1rem;text-align:center;color:var(--muted,#7B8498);background:var(--card,#fff);
+        border:1px dashed #CBD3F2;border-radius:var(--radius,16px)}
+    .dx-nores[hidden]{display:none}
+
+    /* society panel */
+    .dx-panel{width:min(440px,100vw)!important}
+    .dx-panel .offcanvas-header{align-items:center;gap:.9rem;padding:1.25rem 1.5rem;border-bottom:1px solid var(--border,#E8EBF2);justify-content:flex-start}
+    .dx-panel .dx-icon{flex:none}
+    .dx-panel h2{margin:0;font-size:1.2rem;font-weight:800;color:var(--navy,#172554)}
+    .dx-panel .btn-close{margin-left:auto}
+    .dx-panel .offcanvas-body{display:flex;flex-direction:column;gap:.6rem;padding:1.25rem 1.5rem}
+    .dx-sc{display:flex;align-items:center;gap:.85rem;padding:.8rem .9rem;border:1px solid var(--border,#E8EBF2);border-radius:14px;
+        color:var(--text,#202B45);transition:border-color .2s,background .2s,transform .2s}
+    .dx-sc:hover{border-color:var(--royal,#3559A8);background:var(--lav,#EEF0FF);color:var(--navy,#172554);transform:translateX(2px)}
+    .dx-mark{flex:none;width:40px;height:40px;border-radius:12px;font-size:1rem}
+    .dx-sc b{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
+    .dx-sc i{color:var(--muted,#7B8498)}
+    .dx-panel-foot{padding:1rem 1.5rem;border-top:1px solid var(--border,#E8EBF2)}
+    .dx-cta{display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%;padding:.7rem 1rem;border-radius:11px;
+        font-weight:700;color:#fff;background:linear-gradient(135deg,var(--navy,#172554),var(--royal,#3559A8));
+        box-shadow:0 8px 18px -10px rgba(23,37,84,.7);transition:transform .15s,box-shadow .2s}
+    .dx-cta:hover{color:#fff;transform:translateY(-1px);box-shadow:0 12px 22px -10px rgba(23,37,84,.75)}
+
+    @@media (max-width: 767.98px){
+        .dx-hero{padding:1.3rem}
+        .dx-figures{gap:1.5rem}
+    }
+    @@media (prefers-reduced-motion: reduce){
+        .dx-card,.dx-icon,.dx-go,.dx-sc,.dx-cta{transition:none!important}
+        .dx-card:hover,.dx-card:hover .dx-icon,.dx-card:hover .dx-go,.dx-sc:hover,.dx-cta:hover{transform:none!important}
+    }
+</style>
+
+<section class="dx-hero">
+    <div>
+        <h1>Domain Explorer</h1>
+        <p>Browse the departments inside societies and see which societies offer each one. Select a domain to explore its societies.</p>
+    </div>
+    @if (map.Count > 0)
+    {
+        <dl class="dx-figures">
+            <div><dd>@map.Count</dd><dt>@(map.Count == 1 ? "Domain" : "Domains")</dt></div>
+            <div><dd>@totalSocieties</dd><dt>@(totalSocieties == 1 ? "Society" : "Societies")</dt></div>
+        </dl>
+    }
+</section>
+
+@if (map.Count == 0)
+{
+    <div class="sx-card"><div class="sx-empty"><i class="bi bi-diagram-3"></i>No domains added yet.</div></div>
+}
+else
+{
+    if (map.Count > 3)
+    {
+        <label class="dx-search" for="dxFilter">
+            <i class="bi bi-search"></i>
+            <input id="dxFilter" type="search" placeholder="Filter domains" autocomplete="off" aria-label="Filter domains" />
+        </label>
+    }
+
+    <div class="row g-4" id="dxGrid">
+        @for (var i = 0; i < ordered.Count; i++)
+        {
+            var d = ordered[i];
+            var count = d.Value.Count;
+            var icon = icons.TryGetValue(d.Key, out var ic) ? ic : "bi-diagram-3";
+            var pct = maxCount > 0 ? count * 100 / maxCount : 0;
+            var preview = string.Join(", ", d.Value.Take(2).Select(s => s.Name)) + (count > 2 ? " +" + (count - 2) + " more" : "");
+
+            <div class="col-md-6 col-xl-4" data-dx-name="@d.Key.ToLowerInvariant()">
+                <a href="#dx-panel-@i" role="button" class="dx-card" data-bs-toggle="offcanvas" data-bs-target="#dx-panel-@i"
+                   aria-controls="dx-panel-@i" aria-label="Explore societies offering @d.Key">
+                    <div class="dx-top">
+                        <span class="dx-icon"><i class="bi @icon"></i></span>
+                        @if (maxCount > minCount && count == maxCount) { <span class="dx-flag">Most offered</span> }
+                    </div>
+
+                    <h3 class="dx-name">@d.Key</h3>
+                    <p class="dx-count">Offered by @count @(count == 1 ? "society" : "societies")</p>
+
+                    <div class="dx-meter" role="img" aria-label="@count of @totalSocieties societies offer @d.Key"><span style="width:@(pct)%"></span></div>
+                    <p class="dx-meter-text">@count of @totalSocieties @(totalSocieties == 1 ? "society" : "societies")</p>
+
+                    <div class="dx-preview">
+                        <span class="dx-stack" aria-hidden="true">
+                            @foreach (var s in d.Value.Take(3))
+                            {
+                                <span>@(string.IsNullOrWhiteSpace(s.Name) ? "?" : s.Name.Trim().Substring(0, 1).ToUpper())</span>
+                            }
+                        </span>
+                        <span class="dx-names">@preview</span>
+                        <i class="bi bi-chevron-right dx-go" aria-hidden="true"></i>
+                    </div>
+                </a>
+            </div>
+        }
+    </div>
+
+    <div class="dx-nores" id="dxNoResults" hidden>No domains match your filter.</div>
+
+    @for (var i = 0; i < ordered.Count; i++)
+    {
+        var d = ordered[i];
+        var count = d.Value.Count;
+        var icon = icons.TryGetValue(d.Key, out var ic) ? ic : "bi-diagram-3";
+
+        <div class="offcanvas offcanvas-end dx-panel" tabindex="-1" id="dx-panel-@i" aria-labelledby="dx-title-@i">
+            <div class="offcanvas-header">
+                <span class="dx-icon"><i class="bi @icon"></i></span>
+                <div>
+                    <h2 id="dx-title-@i">@d.Key</h2>
+                    <span class="sx-muted">@count @(count == 1 ? "society offers" : "societies offer") this domain</span>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+
+            <div class="offcanvas-body">
+                @foreach (var s in d.Value.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+                {
+                    <a class="dx-sc" asp-controller="Societies" asp-action="Details" asp-route-id="@s.Id">
+                        <span class="dx-mark">@(string.IsNullOrWhiteSpace(s.Name) ? "?" : s.Name.Trim().Substring(0, 1).ToUpper())</span>
+                        <b>@s.Name</b>
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                }
+            </div>
+
+            <div class="dx-panel-foot">
+                <a class="dx-cta" asp-controller="Societies" asp-action="Index" asp-route-domain="@d.Key">
+                    <i class="bi bi-grid"></i>Browse in directory
+                </a>
+            </div>
+        </div>
+    }
+
+    <script>
+        (function () {
+            var input = document.getElementById('dxFilter');
+            if (!input) return;
+            var items = document.querySelectorAll('#dxGrid [data-dx-name]');
+            var none = document.getElementById('dxNoResults');
+            input.addEventListener('input', function () {
+                var q = input.value.trim().toLowerCase();
+                var shown = 0;
+                items.forEach(function (el) {
+                    var match = el.getAttribute('data-dx-name').indexOf(q) !== -1;
+                    el.style.display = match ? '' : 'none';
+                    if (match) shown++;
+                });
+                none.hidden = shown !== 0;
+            });
+        })();
+    </script>
+}

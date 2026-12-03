@@ -1,0 +1,538 @@
+﻿@using Societix.Services
+@model StudentDashboardViewModel
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Dashboard";
+    ViewData["Crumb"] = "Overview";
+
+    var today = DateTime.Today;
+    var studentName = (string?)ViewBag.StudentName ?? "Student";
+
+    // All sorting, searching and statistics happen here on the server (see Services/DashboardInsights.cs).
+    // The view only receives finished, display-ready results.
+    var d = DashboardInsights.Build(
+        today,
+        Model.Events?.Select(e => new DashEventItem(e.Title?.ToString() ?? "", e.EventDate, e.Venue?.ToString() ?? "", e.Description?.ToString() ?? "")) ?? Enumerable.Empty<DashEventItem>(),
+        Model.Announcements?.Select(a => new DashAnnouncementItem(a.Title?.ToString() ?? "", a.Message?.ToString() ?? "", a.CreatedAt, a.Category?.ToString() ?? "")) ?? Enumerable.Empty<DashAnnouncementItem>(),
+        Model.Activity?.Select(a => new DashActivityItem(a.Icon?.ToString() ?? "", a.Text?.ToString() ?? "", a.Time?.ToString() ?? "", a.Tone?.ToString() ?? "")) ?? Enumerable.Empty<DashActivityItem>(),
+        Model.MonthLabels?.Select(l => l?.ToString() ?? "") ?? Enumerable.Empty<string>(),
+        Model.MonthValues?.Select(v => Convert.ToDouble(v)) ?? Enumerable.Empty<double>(),
+        Convert.ToInt32(Model.Pending), Convert.ToInt32(Model.Accepted), Convert.ToInt32(Model.Rejected));
+
+    var apps = d.Applications;
+    var part = d.Participation;
+    var next = d.NextEvent;
+    var growth = Convert.ToDouble(Model.StudentsGrowth);
+
+    var greeting = DateTime.Now.Hour < 12 ? "Good morning" : DateTime.Now.Hour < 17 ? "Good afternoon" : "Good evening";
+    var heroLine = d.Attention.Count == 0
+        ? "You're all caught up. New events, announcements and application updates will show up here."
+        : d.Attention.Count == 1 ? "1 item needs your attention." : d.Attention.Count + " items need your attention.";
+
+    string LinkFor(DashAttentionTarget t) => (t switch
+    {
+        DashAttentionTarget.Events => Url.Action("Index", "Events"),
+        DashAttentionTarget.Announcements => Url.Action("Index", "Announcements"),
+        _ => Url.Action("Track", "Applications")
+    }) ?? "#";
+
+    string ToneFor(DashAttentionTarget t) => t switch
+    {
+        DashAttentionTarget.Events => "teal",
+        DashAttentionTarget.Announcements => "purple",
+        _ => "amber"
+    };
+
+    // Chart payload. Same shape as before so the layout's chart setup keeps working.
+    var chartData = new {
+        participationLabels = Model.MonthLabels,
+        participationValues = Model.MonthValues,
+        statusLabels = new[] { "Pending", "Accepted", "Rejected" },
+        statusValues = new[] { apps.Pending, apps.Accepted, apps.Rejected }
+    };
+
+    const int ActivityVisible = 5;
+}
+
+<style>
+    /* Dashboard styles. Everything is scoped with .sxd- so the global theme is left alone. */
+    .sxd-hero-next{display:flex;flex-direction:column;gap:.15rem;min-width:15rem;max-width:20rem;padding:1rem 1.2rem;border-radius:16px;background:rgba(255,255,255,.14);color:#fff;text-decoration:none;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.2)}
+    .sxd-hero-next:hover{background:rgba(255,255,255,.2);color:#fff}
+    .sxd-hero-next small{opacity:.8;font-size:.78rem}
+    .sxd-hero-next strong{font-size:1.05rem;line-height:1.3}
+    .sxd-hero-next span{font-size:.84rem;opacity:.9}
+
+    .sxd-item[hidden],.sxd-more[hidden]{display:none !important}
+    .sxd-bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:.75rem}
+    .sxd-bar .form-control{flex:1 1 11rem;min-width:0}
+    .sxd-chips{display:flex;flex-wrap:wrap;gap:.35rem}
+    .sxd-pill{appearance:none;border:1px solid rgba(127,127,160,.32);background:transparent;color:inherit;border-radius:999px;padding:.22rem .75rem;font-size:.8rem;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+    .sxd-pill:hover{background:rgba(139,124,246,.1)}
+    .sxd-pill[aria-pressed="true"]{background:rgba(139,124,246,.2);border-color:#8B7CF6}
+    .sxd-pill:focus-visible,.sxd-alert:focus-visible{outline:2px solid #8B7CF6;outline-offset:2px}
+    .sxd-pill i{font-style:normal;opacity:.7;margin-left:.3rem;font-weight:500}
+    .sxd-status{font-size:.78rem;opacity:.72;min-height:1.1rem;margin:0 0 .5rem}
+    .sxd-list{max-height:31rem;overflow-y:auto;padding-right:.25rem}
+    .sxd-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .sxd-tag{display:inline-flex;align-items:center;padding:.06rem .5rem;border-radius:999px;font-size:.7rem;font-weight:600;margin-left:.4rem;vertical-align:middle;white-space:nowrap;border:1px solid rgba(20,184,166,.55);background:rgba(20,184,166,.12)}
+    .sxd-tag.past{border-color:rgba(127,127,160,.4);background:rgba(127,127,160,.12)}
+    .sxd-tag.new{border-color:rgba(139,124,246,.6);background:rgba(139,124,246,.16)}
+    .sxd-empty{padding:1.75rem 1rem;text-align:center}
+    .sxd-empty i{display:block;font-size:1.6rem;margin-bottom:.4rem;opacity:.6}
+    .sxd-empty strong{display:block;margin-bottom:.15rem}
+    .sxd-empty p{margin:0 auto .75rem;max-width:26rem;font-size:.88rem;opacity:.75}
+
+    .sxd-alert{display:flex;gap:.85rem;align-items:center;padding:.75rem .9rem;border-radius:12px;border:1px solid rgba(127,127,160,.22);color:inherit;text-decoration:none;transition:background .15s,border-color .15s}
+    .sxd-alert+.sxd-alert{margin-top:.6rem}
+    .sxd-alert:hover{background:rgba(139,124,246,.08);border-color:rgba(139,124,246,.45);color:inherit}
+    .sxd-alert-icon{flex:none;width:2.4rem;height:2.4rem;border-radius:10px;display:grid;place-items:center;font-size:1.05rem}
+    .sxd-alert-icon.teal{background:rgba(20,184,166,.16);color:#14B8A6}
+    .sxd-alert-icon.purple{background:rgba(139,124,246,.18);color:#8B7CF6}
+    .sxd-alert-icon.amber{background:rgba(245,158,11,.18);color:#F59E0B}
+    .sxd-alert-title{font-weight:600;line-height:1.3}
+    .sxd-alert-meta{font-size:.82rem;opacity:.75}
+    .sxd-alert .bi-chevron-right{margin-left:auto;opacity:.45}
+
+    .sxd-track{display:grid;grid-template-columns:132px 1fr;gap:1.25rem;align-items:center}
+    .sxd-track .sx-chart-sm{height:132px}
+    .sxd-rows{list-style:none;margin:0;padding:0;display:grid;gap:.55rem}
+    .sxd-rows li{display:flex;align-items:center;gap:.6rem;font-size:.9rem}
+    .sxd-rows i{width:.7rem;height:.7rem;border-radius:50%;flex:none}
+    .sxd-rows b{margin-left:auto;font-variant-numeric:tabular-nums}
+    .sxd-summary{margin:1rem 0 0;padding:.7rem .9rem;border-radius:12px;background:rgba(20,184,166,.1);border-left:3px solid #14B8A6;font-size:.88rem}
+    .sxd-summary+.sxd-summary{margin-top:.6rem;background:rgba(139,124,246,.09);border-left-color:#8B7CF6}
+    @@media (max-width:575.98px){.sxd-track{grid-template-columns:1fr}.sxd-track .sx-chart-sm{max-width:160px;margin:0 auto}}
+
+    .sxd-insight{margin:.9rem 0 0;font-size:.92rem}
+    .sxd-figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.6rem;margin-top:1rem}
+    .sxd-figure{padding:.6rem .85rem;border-radius:12px;background:rgba(139,124,246,.08)}
+    .sxd-figure small{display:block;font-size:.75rem;opacity:.72}
+    .sxd-figure b{font-size:1.05rem;font-variant-numeric:tabular-nums}
+    .sxd-flow{display:inline-flex;align-items:center;gap:.25rem}
+    .sxd-flow.up{color:#14B8A6}.sxd-flow.down{color:#F43F5E}
+
+    .sxd-count{font-size:.72rem;font-weight:700;opacity:.7;margin-left:.35rem}
+    .sxd-toggle{margin-top:.75rem}
+</style>
+
+<!-- Welcome -->
+<section class="sx-hero">
+    <div class="sx-hero-text">
+        <span class="sx-date"><i class="bi bi-calendar3"></i> @today.ToString("dddd, d MMMM yyyy")</span>
+        <h1>@greeting, @studentName</h1>
+        <p>@heroLine</p>
+    </div>
+    @if (next != null)
+    {
+        <a class="sxd-hero-next d-none d-md-flex" asp-controller="Events" asp-action="Index" aria-label="Next event: @next.Title">
+            <small>Next event, @DashboardInsights.RelativeDay(next.Date, today).ToLowerInvariant()</small>
+            <strong>@next.Title</strong>
+            <span>@next.Date.ToString("ddd, d MMM")@(string.IsNullOrWhiteSpace(next.Venue) ? "" : ", " + next.Venue)</span>
+        </a>
+    }
+</section>
+
+<!-- Key figures -->
+<section class="row g-3 g-lg-4 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="sx-stat">
+            <span class="sx-stat-icon blue"><i class="bi bi-mortarboard"></i></span>
+            <div>
+                <div class="sx-stat-value">@Model.TotalStudents.ToString("N0")</div>
+                <div class="sx-stat-label">Students on Societix</div>
+                @if (Math.Abs(growth) > 0.0001)
+                {
+                    <span class="sx-trend @(growth > 0 ? "up" : "down")"><i class="bi @(growth > 0 ? "bi-arrow-up-short" : "bi-arrow-down-short")"></i>@Math.Abs(growth).ToString("0.#")% this month</span>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="sx-stat">
+            <span class="sx-stat-icon teal"><i class="bi bi-people"></i></span>
+            <div>
+                <div class="sx-stat-value">@Model.TotalSocieties</div>
+                <div class="sx-stat-label">Active societies</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="sx-stat">
+            <span class="sx-stat-icon purple"><i class="bi bi-file-earmark-text"></i></span>
+            <div>
+                <div class="sx-stat-value">@Model.MyApplications</div>
+                <div class="sx-stat-label">Your applications</div>
+                @if (apps.AcceptanceRate is double rate)
+                {
+                    <span class="sx-trend up">@((rate * 100).ToString("0"))% accepted</span>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="sx-stat">
+            <span class="sx-stat-icon amber"><i class="bi bi-calendar-event"></i></span>
+            <div>
+                <div class="sx-stat-value">@Model.UpcomingEvents</div>
+                <div class="sx-stat-label">Upcoming events</div>
+                @if (d.EventsNext7Days > 0)
+                {
+                    <span class="sx-trend up">@d.EventsNext7Days in the next 7 days</span>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Quick actions -->
+<section class="mb-4">
+    <div class="row g-3">
+        <div class="col-6 col-lg-3"><a class="sx-quick" asp-controller="Societies" asp-action="Index"><i class="bi bi-compass"></i>Explore societies</a></div>
+        <div class="col-6 col-lg-3"><a class="sx-quick" asp-controller="Applications" asp-action="Index"><i class="bi bi-pencil-square"></i>Apply for membership</a></div>
+        <div class="col-6 col-lg-3"><a class="sx-quick" asp-controller="Applications" asp-action="Track"><i class="bi bi-clipboard-check"></i>Track applications</a></div>
+        <div class="col-6 col-lg-3"><a class="sx-quick" asp-controller="Events" asp-action="Index"><i class="bi bi-calendar-event"></i>Browse events</a></div>
+    </div>
+</section>
+
+<!-- Attention + application tracker -->
+<section class="row g-3 g-lg-4 mb-4">
+    <div class="col-lg-7">
+        <div class="sx-card h-100">
+            <div class="sx-card-head">
+                <h2>Needs your attention</h2>
+                @if (d.Attention.Count > 0) { <span class="sx-muted">@d.Attention.Count</span> }
+            </div>
+            @if (d.Attention.Count > 0)
+            {
+                foreach (var a in d.Attention)
+                {
+                    <a class="sxd-alert" href="@LinkFor(a.Target)">
+                        <span class="sxd-alert-icon @ToneFor(a.Target)"><i class="bi @a.Icon"></i></span>
+                        <span>
+                            <span class="sxd-alert-title d-block">@a.Title</span>
+                            <span class="sxd-alert-meta">@a.Detail</span>
+                        </span>
+                        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </a>
+                }
+            }
+            else
+            {
+                <div class="sxd-empty">
+                    <i class="bi bi-check2-circle"></i>
+                    <strong>You're all caught up</strong>
+                    <p>Events in the next few days, new announcements and application updates will appear here.</p>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="sx-card h-100">
+            <div class="sx-card-head"><h2>Your applications</h2><a class="sx-link-sm" asp-controller="Applications" asp-action="Track">Track</a></div>
+            <div class="sxd-track" @(apps.Total == 0 ? "hidden" : null)>
+                <div class="sx-chart sx-chart-sm"><canvas id="statusChart" aria-label="Application status chart"></canvas></div>
+                <ul class="sxd-rows">
+                    <li><i style="background:#F59E0B"></i>Pending<b>@apps.Pending</b></li>
+                    <li><i style="background:#14B8A6"></i>Accepted<b>@apps.Accepted</b></li>
+                    <li><i style="background:#F43F5E"></i>Rejected<b>@apps.Rejected</b></li>
+                </ul>
+            </div>
+            @if (apps.Total == 0)
+            {
+                <div class="sxd-empty">
+                    <i class="bi bi-file-earmark-plus"></i>
+                    <strong>No applications yet</strong>
+                    <p>Find a society that fits your interests and send your first application.</p>
+                    <a class="btn sx-btn-primary btn-sm" asp-controller="Societies" asp-action="Index">Explore societies</a>
+                </div>
+            }
+            else
+            {
+                if (apps.AcceptanceRate is double r)
+                {
+                    <p class="sxd-summary">
+                        @((r * 100).ToString("0"))% of your decided applications were accepted
+                        (@apps.Accepted of @apps.Decided).@(apps.Pending > 0 ? " " + apps.Pending + " still pending." : "")
+                    </p>
+                }
+                else
+                {
+                    <p class="sxd-summary">No decisions yet. You'll see your acceptance rate once a society responds.</p>
+                }
+                @if (apps.NextAcceptanceChance is double chance)
+                {
+                    <p class="sxd-summary">
+                        Estimated chance that your next application is accepted: <strong>@((chance * 100).ToString("0"))%</strong>.
+                        @(apps.IsEarlyEstimate ? "This is an early estimate based on few decisions." : "")
+                    </p>
+                }
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Participation + activity -->
+<section class="row g-3 g-lg-4 mb-4">
+    <div class="col-lg-8">
+        <div class="sx-card h-100">
+            <div class="sx-card-head"><h2>Student participation</h2><span class="sx-muted">@(part.HasData ? "Last " + part.Months + (part.Months == 1 ? " month" : " months") : "")</span></div>
+            <div class="sx-chart" @(part.HasData ? null : "hidden")><canvas id="participationChart" aria-label="Monthly student participation"></canvas></div>
+            @if (part.HasData)
+            {
+                <p class="sxd-insight">
+                    <span class="sxd-flow @(part.Direction == DashTrendDirection.Up ? "up" : part.Direction == DashTrendDirection.Down ? "down" : "")">
+                        <i class="bi @(part.Direction == DashTrendDirection.Up ? "bi-graph-up-arrow" : part.Direction == DashTrendDirection.Down ? "bi-graph-down-arrow" : "bi-dash-lg")"></i>
+                    </span>
+                    @part.Narrative
+                </p>
+                <div class="sxd-figures">
+                    <div class="sxd-figure"><small>@part.LatestLabel</small><b>@part.Latest.ToString("N0")</b></div>
+                    <div class="sxd-figure"><small>Monthly average</small><b>@part.Average.ToString("N0")</b></div>
+                    <div class="sxd-figure"><small>Busiest month</small><b>@part.PeakLabel (@part.Peak.ToString("N0"))</b></div>
+                </div>
+            }
+            else
+            {
+                <div class="sxd-empty">
+                    <i class="bi bi-bar-chart-line"></i>
+                    <strong>No participation data yet</strong>
+                    <p>Monthly participation appears here once students start joining societies and events.</p>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="sx-card h-100">
+            <div class="sx-card-head"><h2>Recent activity</h2></div>
+            @if (d.Activity.Count > 0)
+            {
+                <ul class="sx-timeline" id="actList">
+                    @for (int i = 0; i < d.Activity.Count; i++)
+                    {
+                        var t = d.Activity[i];
+                        <li class="sxd-item" @(i >= ActivityVisible ? "hidden" : null) data-extra="@(i >= ActivityVisible ? "1" : "0")">
+                            <span class="sx-dot @t.Tone"><i class="bi @t.Icon"></i></span>
+                            <div>
+                                <div class="sx-row-title">@t.Text@if (t.Count > 1) { <span class="sxd-count">×@t.Count</span> }</div>
+                                <div class="sx-row-meta">@t.Time</div>
+                            </div>
+                        </li>
+                    }
+                </ul>
+                @if (d.Activity.Count > ActivityVisible)
+                {
+                    <button type="button" class="sxd-pill sxd-toggle" id="actToggle" aria-expanded="false" data-more="Show @(d.Activity.Count - ActivityVisible) more" data-less="Show less">Show @(d.Activity.Count - ActivityVisible) more</button>
+                }
+            }
+            else
+            {
+                <div class="sxd-empty">
+                    <i class="bi bi-activity"></i>
+                    <strong>Nothing here yet</strong>
+                    <p>Your applications and society updates will be listed here as they happen.</p>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Events + announcements -->
+<section class="row g-3 g-lg-4 mb-4">
+    <div class="col-lg-6">
+        <div class="sx-card h-100">
+            <div class="sx-card-head"><h2>Upcoming events</h2><a class="sx-link-sm" asp-controller="Events" asp-action="Index">View all</a></div>
+            @if (d.UpcomingEvents.Count > 0)
+            {
+                <div class="sxd-bar">
+                    <input type="search" id="evSearch" class="form-control form-control-sm" placeholder="Search by title, venue or topic" aria-label="Search events" autocomplete="off">
+                    <div class="sxd-chips" id="evChips" role="group" aria-label="Filter events by date">
+                        <button type="button" class="sxd-pill" data-filter="all" aria-pressed="true">All</button>
+                        <button type="button" class="sxd-pill" data-filter="week" aria-pressed="false">Next 7 days</button>
+                        <button type="button" class="sxd-pill" data-filter="month" aria-pressed="false">This month</button>
+                    </div>
+                </div>
+                <p class="sxd-status" id="evStatus" aria-live="polite"></p>
+                <div class="sxd-list" id="evList">
+                    @foreach (var e in d.UpcomingEvents)
+                    {
+                        var days = (e.Date.Date - today).Days;
+                        var hay = (e.Title + " " + e.Venue + " " + e.Description).ToLowerInvariant();
+                        <div class="sx-row sxd-item" data-search="@hay" data-week="@(days < 7 ? "1" : "0")" data-month="@(e.Date.Year == today.Year && e.Date.Month == today.Month ? "1" : "0")">
+                            <span class="sx-row-icon"><i class="bi bi-calendar-event"></i></span>
+                            <div>
+                                <div class="sx-row-title">@e.Title<span class="sxd-tag">@DashboardInsights.RelativeDay(e.Date, today)</span></div>
+                                <div class="sx-row-meta"><i class="bi bi-clock"></i> @e.Date.ToString("dd MMM yyyy")@if (!string.IsNullOrWhiteSpace(e.Venue)) { <text> &nbsp; <i class="bi bi-geo-alt"></i> @e.Venue</text> }</div>
+                                @if (!string.IsNullOrWhiteSpace(e.Description)) { <p class="sx-row-text sxd-clamp">@e.Description</p> }
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="sxd-empty" id="evNone" hidden>
+                    <i class="bi bi-search"></i>
+                    <strong>No events match</strong>
+                    <p>Try a different word or choose another date range.</p>
+                </div>
+            }
+            else
+            {
+                <div class="sxd-empty">
+                    <i class="bi bi-calendar-x"></i>
+                    <strong>No upcoming events</strong>
+                    <p>Events published by societies will be listed here.</p>
+                    <a class="btn sx-btn-ghost btn-sm" asp-controller="Societies" asp-action="Index">Find societies to follow</a>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="sx-card h-100">
+            <div class="sx-card-head"><h2>Announcements</h2><a class="sx-link-sm" asp-controller="Announcements" asp-action="Index">View all</a></div>
+            @if (d.Announcements.Count > 0)
+            {
+                <div class="sxd-bar">
+                    <input type="search" id="anSearch" class="form-control form-control-sm" placeholder="Search announcements" aria-label="Search announcements" autocomplete="off">
+                    @if (d.Categories.Count > 1)
+                    {
+                        <div class="sxd-chips" id="anChips" role="group" aria-label="Filter announcements by category">
+                            <button type="button" class="sxd-pill" data-filter="all" aria-pressed="true">All<i>@d.Announcements.Count</i></button>
+                            @foreach (var c in d.Categories)
+                            {
+                                <button type="button" class="sxd-pill" data-filter="@c.Name" aria-pressed="false">@c.Name<i>@c.Count</i></button>
+                            }
+                        </div>
+                    }
+                </div>
+                <p class="sxd-status" id="anStatus" aria-live="polite"></p>
+                <div class="sxd-list" id="anList">
+                    @foreach (var a in d.Announcements)
+                    {
+                        var hay = (a.Title + " " + a.Message + " " + a.Category).ToLowerInvariant();
+                        <div class="sx-row sxd-item" data-search="@hay" data-cat="@a.Category">
+                            <span class="sx-row-icon purple"><i class="bi bi-bell"></i></span>
+                            <div>
+                                <div class="sx-row-title">@a.Title<span class="sx-tag">@a.Category</span>@if (d.IsNew(a)) { <span class="sxd-tag new">New</span> }</div>
+                                <div class="sx-row-meta">@a.Date.ToString("dd MMM yyyy")</div>
+                                <p class="sx-row-text sxd-clamp">@a.Message</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="sxd-empty" id="anNone" hidden>
+                    <i class="bi bi-search"></i>
+                    <strong>No announcements match</strong>
+                    <p>Try a different word or category.</p>
+                </div>
+            }
+            else
+            {
+                <div class="sxd-empty">
+                    <i class="bi bi-bell-slash"></i>
+                    <strong>No announcements right now</strong>
+                    <p>Updates from the societies you follow will appear here.</p>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        window.societixData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(chartData));
+    </script>
+    <script>
+    (function () {
+        'use strict';
+
+        /* Search + filter for a list of .sxd-item rows. Every word typed must appear somewhere in the row. */
+        function wire(o) {
+            var list = document.getElementById(o.list);
+            if (!list) return;
+            var items = Array.prototype.slice.call(list.querySelectorAll('.sxd-item'));
+            var input = document.getElementById(o.input);
+            var status = document.getElementById(o.status);
+            var none = document.getElementById(o.none);
+            var chips = Array.prototype.slice.call(document.querySelectorAll('#' + o.chips + ' .sxd-pill'));
+            var current = 'all';
+
+            function apply() {
+                var words = ((input && input.value) || '').toLowerCase().split(/\s+/).filter(Boolean);
+                var shown = 0;
+                items.forEach(function (it) {
+                    var text = it.getAttribute('data-search') || '';
+                    var ok = o.match(it, current) && words.every(function (w) { return text.indexOf(w) > -1; });
+                    it.hidden = !ok;
+                    if (ok) shown++;
+                });
+                if (none) none.hidden = shown !== 0;
+                list.hidden = shown === 0;
+                if (status) status.textContent = shown === items.length ? '' : 'Showing ' + shown + ' of ' + items.length;
+            }
+
+            if (input) input.addEventListener('input', apply);
+            chips.forEach(function (c) {
+                c.addEventListener('click', function () {
+                    current = c.getAttribute('data-filter');
+                    chips.forEach(function (x) { x.setAttribute('aria-pressed', x === c ? 'true' : 'false'); });
+                    apply();
+                });
+            });
+        }
+
+        wire({
+            list: 'evList', input: 'evSearch', status: 'evStatus', none: 'evNone', chips: 'evChips',
+            match: function (it, f) { return f === 'all' || (f === 'week' && it.dataset.week === '1') || (f === 'month' && it.dataset.month === '1'); }
+        });
+        wire({
+            list: 'anList', input: 'anSearch', status: 'anStatus', none: 'anNone', chips: 'anChips',
+            match: function (it, f) { return f === 'all' || it.dataset.cat === f; }
+        });
+
+        /* Recent activity: show the first few, expand on request. */
+        var toggle = document.getElementById('actToggle');
+        if (toggle) {
+            var open = false;
+            toggle.addEventListener('click', function () {
+                open = !open;
+                document.querySelectorAll('#actList [data-extra="1"]').forEach(function (li) { li.hidden = !open; });
+                toggle.textContent = open ? toggle.dataset.less : toggle.dataset.more;
+                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+        }
+
+        /* Safety net for the two charts: if the layout has not already drawn them, draw them here. */
+        window.addEventListener('load', function () {
+            if (typeof Chart === 'undefined' || typeof Chart.getChart !== 'function') return;
+            var D = window.societixData || {};
+            try { Chart.defaults.color = getComputedStyle(document.body).color; } catch (e) { }
+
+            var line = document.getElementById('participationChart');
+            if (line && !Chart.getChart(line) && (D.participationValues || []).length) {
+                new Chart(line, {
+                    type: 'line',
+                    data: {
+                        labels: D.participationLabels,
+                        datasets: [{ data: D.participationValues, borderColor: '#8B7CF6', backgroundColor: 'rgba(139,124,246,.16)', fill: true, tension: .35, pointRadius: 3, borderWidth: 2.5 }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { x: { grid: { display: false } }, y: { grid: { color: 'rgba(127,127,160,.16)' } } }
+                    }
+                });
+            }
+
+            var ring = document.getElementById('statusChart');
+            if (ring && !Chart.getChart(ring) && (D.statusValues || []).some(function (v) { return v > 0; })) {
+                new Chart(ring, {
+                    type: 'doughnut',
+                    data: { labels: D.statusLabels, datasets: [{ data: D.statusValues, backgroundColor: ['#F59E0B', '#14B8A6', '#F43F5E'], borderWidth: 0 }] },
+                    options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false } } }
+                });
+            }
+        });
+    })();
+    </script>
+}
