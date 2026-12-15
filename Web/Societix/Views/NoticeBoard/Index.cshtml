@@ -1,0 +1,88 @@
+@model NoticeBoardViewModel
+@{ ViewData["Title"] = "Notice Board"; }
+
+<style>
+.nb-hero{background:linear-gradient(120deg,#1e1b4b,#4338ca);color:#fff;border-radius:20px;padding:1.4rem 1.8rem;margin-bottom:1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.nb-hero h1{font-size:1.4rem;font-weight:800;margin:0 0 .2rem}
+.nb-hero p{margin:0;font-size:.87rem;color:#c7d2fe}
+.nb-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.2rem}
+.nb-tab{padding:.35rem .9rem;border-radius:999px;border:1px solid var(--border);background:#fff;font-size:.82rem;font-weight:600;color:var(--text);text-decoration:none;transition:all .2s}
+.nb-tab:hover,.nb-tab.active{background:var(--royal);color:#fff;border-color:var(--royal)}
+.nb-post{background:#fff;border:1px solid var(--border);border-radius:16px;padding:1.2rem 1.4rem;box-shadow:var(--shadow);transition:box-shadow .2s;text-decoration:none;color:inherit;display:block}
+.nb-post:hover{box-shadow:0 8px 24px rgba(23,37,84,.1);color:inherit}
+.nb-pin{color:#f59e0b;font-size:.78rem;font-weight:700;margin-bottom:.3rem}
+.nb-tag{display:inline-block;padding:.15rem .6rem;border-radius:999px;font-size:.72rem;font-weight:700;background:var(--lav);color:var(--royal)}
+.nb-tag.Announcement{background:#fef9c3;color:#a16207}
+.nb-tag.Discussion{background:#f0fdf4;color:#15803d}
+.nb-tag.Resource{background:#f3e8ff;color:#7e22ce}
+.nb-title{font-size:1.05rem;font-weight:700;margin:.3rem 0 .2rem}
+.nb-meta{font-size:.78rem;color:var(--muted)}
+.nb-preview{font-size:.85rem;color:var(--muted);margin:.4rem 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nb-footer{display:flex;align-items:center;gap:1rem;margin-top:.7rem;font-size:.8rem;color:var(--muted)}
+</style>
+
+<div class="nb-hero">
+    <div>
+        <h1><i class="bi bi-chat-square-text me-2"></i>@Model.Society.Name — Notice Board</h1>
+        <p>Member discussions, announcements and shared resources. Content filtered using Infix→Postfix boolean rule evaluation.</p>
+    </div>
+    @if (Model.CanPost)
+    {
+        <button class="sx-btn-ghost" data-bs-toggle="collapse" data-bs-target="#postForm">
+            <i class="bi bi-plus-lg"></i> New Post
+        </button>
+    }
+</div>
+
+@if (Model.CanPost)
+{
+    <div class="collapse mb-4" id="postForm">
+        <div class="sx-card">
+            <div class="sx-card-head"><h2>Create Post</h2></div>
+            <form asp-action="CreatePost" method="post" class="sx-form">
+                <input type="hidden" name="societyId" value="@Model.Society.Id" />
+                <div class="mb-3"><label>Title</label><input name="title" class="form-control" required placeholder="Post title" /></div>
+                <div class="mb-3"><label>Body</label><textarea name="body" rows="4" class="form-control" required placeholder="Write your post..."></textarea></div>
+                <div class="mb-3">
+                    <label>Tag</label>
+                    <select name="tag" class="form-select">
+                        <option>General</option><option>Announcement</option><option>Discussion</option><option>Resource</option>
+                    </select>
+                </div>
+                <button class="sx-btn"><i class="bi bi-send"></i> Publish</button>
+            </form>
+        </div>
+    </div>
+}
+
+<!-- Tag filter tabs -->
+<div class="nb-tabs">
+    <a class="nb-tab @(Model.FilterTag == null ? "active" : "")" asp-action="Index" asp-route-societyId="@Model.Society.Id">All</a>
+    @foreach (var tag in new[] { "General", "Announcement", "Discussion", "Resource" })
+    {
+        <a class="nb-tab @(Model.FilterTag == tag ? "active" : "")" asp-action="Index" asp-route-societyId="@Model.Society.Id" asp-route-tag="@tag">@tag</a>
+    }
+</div>
+
+@if (!Model.Posts.Any())
+{
+    <div class="sx-card"><div class="sx-empty"><i class="bi bi-chat-square"></i>No posts yet. Be the first to post!</div></div>
+}
+else
+{
+    <div style="display:flex;flex-direction:column;gap:.85rem">
+    @foreach (var p in Model.Posts)
+    {
+        <a class="nb-post" asp-action="Post" asp-route-id="@p.Id">
+            @if (p.IsPinned){ <div class="nb-pin"><i class="bi bi-pin-angle-fill"></i> Pinned</div> }
+            <span class="nb-tag @p.Tag">@p.Tag</span>
+            <div class="nb-title">@p.Title</div>
+            <div class="nb-meta">@p.Author?.FullName &nbsp;·&nbsp; @p.CreatedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</div>
+            <div class="nb-preview">@p.Body</div>
+            <div class="nb-footer">
+                <span><i class="bi bi-chat me-1"></i>@p.Comments.Count @(p.Comments.Count == 1 ? "reply" : "replies")</span>
+            </div>
+        </a>
+    }
+    </div>
+}

@@ -1,0 +1,44 @@
+@model List<MembershipApplication>
+@{ ViewData["Title"] = "Member Roster"; var soc = ViewBag.SocietyName as string; }
+
+<div class="sx-page-head">
+    <div><h1>Member Roster — @soc</h1><p>All accepted members of your society.</p></div>
+</div>
+
+<div class="sx-card">
+    <div class="sx-card-head"><h2>Members <span class="sx-muted">(@Model.Count)</span></h2></div>
+    @if (!Model.Any())
+    {
+        <div class="sx-empty"><i class="bi bi-people"></i>No accepted members yet.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle" style="font-size:.88rem">
+                <thead style="background:var(--bg)"><tr><th>#</th><th>Name</th><th>Username</th><th>Email</th><th>Domain</th><th>Member Since</th></tr></thead>
+                <tbody>
+                @{ int i = 0; }
+                @foreach (var m in Model)
+                {
+                    i++;
+                    <tr>
+                        <td class="sx-muted">@i</td>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:.7rem">
+                                <div style="width:34px;height:34px;border-radius:10px;background:var(--royal);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.9rem;flex:none">
+                                    @(m.Student?.FullName.FirstOrDefault())
+                                </div>
+                                <strong>@m.Student?.FullName</strong>
+                            </div>
+                        </td>
+                        <td>@m.Student?.UserName</td>
+                        <td>@m.Student?.Email</td>
+                        <td><span class="sx-tag">@m.Domain</span></td>
+                        <td>@m.ReviewedAt?.ToLocalTime().ToString("dd MMM yyyy")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

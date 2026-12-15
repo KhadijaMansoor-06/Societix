@@ -1,0 +1,38 @@
+@model Society
+@{
+    ViewData["Title"] = "My Society";
+    var admin = (ApplicationUser)ViewBag.Admin;
+}
+
+<div class="sx-page-head">
+    <div><h1>@Model.Name</h1><p>Update what students see about your society.</p></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="sx-card">
+            <div class="sx-card-head"><h2>Society details</h2></div>
+            <form asp-action="UpdateSociety" method="post" class="sx-form">
+                <div class="mb-3"><label>Description</label><textarea name="description" rows="3" class="form-control">@Model.Description</textarea></div>
+                <div class="mb-3"><label>Activities</label><textarea name="activities" rows="2" class="form-control">@Model.Activities</textarea></div>
+                <div class="row g-3">
+                    <div class="col-md-12"><label>Domains <span class="sx-muted">(comma separated, e.g. Media, Events, Management)</span></label>
+                        <input name="domains" value="@Model.Domains" class="form-control" /></div>
+                    <div class="col-md-6"><label>Eligibility</label><input name="eligibility" value="@Model.Eligibility" class="form-control" /></div>
+                    <div class="col-md-6"><label>Recruitment</label><input name="recruitment" value="@Model.Recruitment" class="form-control" placeholder="e.g. Open till 5 Dec" /></div>
+                </div>
+                <button class="sx-btn mt-4"><i class="bi bi-check2-circle"></i> Save changes</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="sx-card">
+            <div class="sx-card-head"><h2>Admin account</h2></div>
+            <div class="sx-info"><span>Username</span><b>@admin.UserName</b></div>
+            <div class="sx-info"><span>Email</span><b>@admin.Email</b></div>
+            <div class="sx-info"><span>Registered</span><b>@admin.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</b></div>
+            <div class="sx-info"><span>University letter</span>
+                <b>@(string.IsNullOrEmpty(admin.VerificationDocumentPath) ? "Not uploaded" : "Uploaded ✔")</b></div>
+        </div>
+    </div>
+</div>

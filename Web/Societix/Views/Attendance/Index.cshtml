@@ -1,0 +1,117 @@
+@model MyAttendanceViewModel
+@using Societix.Models
+@{
+    ViewData["Title"] = "Event Attendance";
+    var upcoming = (List<SocietyEvent>)ViewBag.UpcomingEvents;
+    var myMap = (Dictionary<int, string>)ViewBag.MyEventIds;
+}
+
+<style>
+.att-hero{background:linear-gradient(120deg,var(--navy),var(--royal));color:#fff;border-radius:20px;padding:1.5rem 2rem;margin-bottom:1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.att-hero h1{font-size:1.5rem;font-weight:800;margin:0 0 .2rem}
+.att-hero p{margin:0;color:#bfdbfe;font-size:.9rem}
+.att-stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-bottom:1.5rem}
+.att-stat{background:#fff;border:1px solid var(--border);border-radius:14px;padding:1rem 1.2rem;display:flex;gap:.8rem;align-items:center;box-shadow:var(--shadow)}
+.att-stat-icon{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-size:1.2rem;flex:none}
+.att-ev{display:flex;align-items:center;gap:1rem;padding:.9rem 0;border-bottom:1px solid var(--border)}
+.att-ev:last-child{border-bottom:0}
+.att-ev-date{min-width:52px;text-align:center;background:var(--lav);border-radius:11px;padding:.4rem .3rem}
+.att-ev-date .day{font-size:1.3rem;font-weight:800;color:var(--royal);line-height:1}
+.att-ev-date .mon{font-size:.7rem;font-weight:600;color:var(--muted)}
+.att-pill{display:inline-flex;align-items:center;gap:.35rem;padding:.22rem .7rem;border-radius:999px;font-size:.75rem;font-weight:700}
+.att-pill.reg{background:#dbeafe;color:#1d4ed8}
+.att-pill.in{background:#dcfce7;color:#15803d}
+.att-pill.ns{background:#fee2e2;color:#b91c1c}
+</style>
+
+<div class="att-hero">
+    <div>
+        <h1><i class="bi bi-person-badge me-2"></i>Event Attendance</h1>
+        <p>Register for upcoming events and track your attendance history.</p>
+    </div>
+    <div style="text-align:right">
+        <div style="font-size:1.8rem;font-weight:800">@Model.TotalAttended</div>
+        <div style="font-size:.85rem;color:#bfdbfe">events attended</div>
+    </div>
+</div>
+
+<div class="att-stat-row">
+    <div class="att-stat"><div class="att-stat-icon" style="background:#eff6ff;color:#1d4ed8"><i class="bi bi-calendar-check"></i></div>
+        <div><div style="font-size:1.5rem;font-weight:800">@Model.TotalRegistered</div><div class="sx-muted" style="font-size:.8rem">Total registered</div></div></div>
+    <div class="att-stat"><div class="att-stat-icon" style="background:#dcfce7;color:#15803d"><i class="bi bi-check2-circle"></i></div>
+        <div><div style="font-size:1.5rem;font-weight:800">@Model.TotalAttended</div><div class="sx-muted" style="font-size:.8rem">Attended</div></div></div>
+    <div class="att-stat"><div class="att-stat-icon" style="background:#f3e8ff;color:#7e22ce"><i class="bi bi-calendar-event"></i></div>
+        <div><div style="font-size:1.5rem;font-weight:800">@upcoming.Count</div><div class="sx-muted" style="font-size:.8rem">Upcoming events</div></div></div>
+</div>
+
+<div class="row g-4">
+    <!-- Upcoming events -->
+    <div class="col-lg-7">
+        <div class="sx-card">
+            <div class="sx-card-head"><h2>Upcoming Events</h2></div>
+            @if (!upcoming.Any())
+            {
+                <div class="sx-empty"><i class="bi bi-calendar-x"></i>No upcoming events.</div>
+            }
+            @foreach (var ev in upcoming)
+            {
+                var status = myMap.TryGetValue(ev.Id, out var s) ? s : null;
+                <div class="att-ev">
+                    <div class="att-ev-date">
+                        <div class="day">@ev.EventDate.Day</div>
+                        <div class="mon">@ev.EventDate.ToString("MMM")</div>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div style="font-weight:700">@ev.Title</div>
+                        <div class="sx-muted" style="font-size:.8rem"><i class="bi bi-geo-alt"></i> @ev.Venue &nbsp; <i class="bi bi-clock"></i> @ev.EventDate.ToString("h:mm tt")</div>
+                        @if (ev.Society != null) { <div style="font-size:.78rem;color:var(--muted)">@ev.Society.Name</div> }
+                    </div>
+                    @if (status == null)
+                    {
+                        <form asp-action="Register" method="post">
+                            <input type="hidden" name="eventId" value="@ev.Id" />
+                            <button class="sx-btn sm"><i class="bi bi-plus-lg"></i> Register</button>
+                        </form>
+                    }
+                    else if (status == "Registered")
+                    {
+                        <form asp-action="CancelRegistration" method="post">
+                            <input type="hidden" name="eventId" value="@ev.Id" />
+                            <button class="sx-btn light sm"><i class="bi bi-x-circle"></i> Cancel</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="att-pill in"><i class="bi bi-check2-circle"></i> @status</span>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- My registrations -->
+    <div class="col-lg-5">
+        <div class="sx-card">
+            <div class="sx-card-head"><h2>My Registrations</h2></div>
+            @if (!Model.Registrations.Any())
+            {
+                <div class="sx-empty"><i class="bi bi-calendar2-week"></i>No registrations yet.</div>
+            }
+            @foreach (var r in Model.Registrations.Take(10))
+            {
+                var pillClass = r.Status == "CheckedIn" ? "in" : r.Status == "NoShow" ? "ns" : "reg";
+                <div class="sx-row">
+                    <div class="sx-row-icon"><i class="bi bi-calendar-event"></i></div>
+                    <div class="flex-grow-1">
+                        <div class="sx-row-title">@r.Event?.Title</div>
+                        <div class="sx-row-meta">@r.Event?.EventDate.ToString("dd MMM yyyy") — @r.Event?.Society?.Name</div>
+                        <div style="margin-top:.3rem">
+                            <span class="att-pill @pillClass">@r.Status</span>
+                            <span class="sx-muted" style="font-size:.75rem"> Queue #@r.QueuePosition</span>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

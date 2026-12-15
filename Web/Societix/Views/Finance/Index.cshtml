@@ -1,0 +1,145 @@
+@model BudgetDashboardViewModel
+@{ ViewData["Title"] = "Society Finance"; }
+
+<style>
+.fin-hero{background:linear-gradient(120deg,#064e3b,#065f46);color:#fff;border-radius:20px;padding:1.5rem 2rem;margin-bottom:1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap}
+.fin-hero h1{font-size:1.5rem;font-weight:800;margin:0 0 .2rem}
+.fin-bal{text-align:right}
+.fin-bal-val{font-size:2rem;font-weight:800;line-height:1}
+.fin-bal-lbl{font-size:.82rem;color:#a7f3d0}
+.fin-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-bottom:1.5rem}
+.fin-stat{background:#fff;border:1px solid var(--border);border-radius:14px;padding:1rem 1.2rem;display:flex;gap:.8rem;align-items:center;box-shadow:var(--shadow)}
+.fin-stat-icon{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-size:1.2rem;flex:none}
+.fin-pill{display:inline-block;padding:.18rem .6rem;border-radius:999px;font-size:.72rem;font-weight:700}
+.fin-pill.inc{background:#dcfce7;color:#15803d}
+.fin-pill.exp{background:#fee2e2;color:#b91c1c}
+.fin-warn{background:#fef3c7;border:1px solid #fde68a;border-radius:10px;padding:.5rem .9rem;font-size:.82rem;color:#92400e;margin-top:.4rem}
+</style>
+
+<div class="fin-hero">
+    <div>
+        <h1><i class="bi bi-cash-stack me-2"></i>Society Finance — @Model.Society.Name</h1>
+        <p style="color:#a7f3d0;margin:0;font-size:.88rem">Track income, expenses and financial health of your society.</p>
+    </div>
+    <div class="fin-bal">
+        <div class="fin-bal-val" style="color:@(Model.Balance >= 0 ? "#6ee7b7" : "#fca5a5")">
+            Rs @Model.Balance.ToString("N0")
+        </div>
+        <div class="fin-bal-lbl">Current Balance</div>
+    </div>
+</div>
+
+<div class="fin-stats">
+    <div class="fin-stat"><div class="fin-stat-icon" style="background:#dcfce7;color:#15803d"><i class="bi bi-arrow-down-circle"></i></div>
+        <div><div style="font-size:1.5rem;font-weight:800;color:#15803d">Rs @Model.TotalIncome.ToString("N0")</div><div class="sx-muted" style="font-size:.8rem">Total Income</div></div></div>
+    <div class="fin-stat"><div class="fin-stat-icon" style="background:#fee2e2;color:#b91c1c"><i class="bi bi-arrow-up-circle"></i></div>
+        <div><div style="font-size:1.5rem;font-weight:800;color:#b91c1c">Rs @Model.TotalExpense.ToString("N0")</div><div class="sx-muted" style="font-size:.8rem">Total Expense</div></div></div>
+    <div class="fin-stat"><div class="fin-stat-icon" style="background:#fef9c3;color:#a16207"><i class="bi bi-exclamation-triangle"></i></div>
+        <div><div style="font-size:1.5rem;font-weight:800;color:#a16207">@Model.Anomalies.Count</div><div class="sx-muted" style="font-size:.8rem">Anomalies Detected</div></div></div>
+    <div class="fin-stat"><div class="fin-stat-icon" style="background:#eff6ff;color:#1d4ed8"><i class="bi bi-receipt"></i></div>
+        <div><div style="font-size:1.5rem;font-weight:800">@Model.Transactions.Count</div><div class="sx-muted" style="font-size:.8rem">Transactions</div></div></div>
+</div>
+
+<div class="row g-4">
+    <!-- Add Transaction Form -->
+    <div class="col-lg-4">
+        <div class="sx-card">
+            <div class="sx-card-head"><h2>Record Transaction</h2></div>
+            <form asp-action="AddTransaction" method="post" class="sx-form">
+                <div class="mb-3">
+                    <label>Type</label>
+                    <select name="type" class="form-select">
+                        <option value="Income">Income</option>
+                        <option value="Expense" selected>Expense</option>
+                    </select>
+                </div>
+                <div class="mb-3"><label>Title</label><input name="title" class="form-control" required placeholder="e.g. Event sponsorship" /></div>
+                <div class="mb-3"><label>Amount (Rs)</label><input name="amount" type="number" step="0.01" min="1" class="form-control" required /></div>
+                <div class="mb-3">
+                    <label>Category</label>
+                    <select name="category" class="form-select">
+                        <option>Equipment</option><option>Events</option><option>Travel</option>
+                        <option>Marketing</option><option>Prizes</option><option>Other</option>
+                    </select>
+                </div>
+                <div class="mb-3"><label>Date</label><input name="transactionDate" type="date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" /></div>
+                <div class="mb-3"><label>Notes</label><textarea name="notes" rows="2" class="form-control" placeholder="Optional"></textarea></div>
+                <button class="sx-btn"><i class="bi bi-plus-lg"></i> Record</button>
+            </form>
+        </div>
+
+        @if (Model.Anomalies.Any())
+        {
+            <div class="sx-card mt-4">
+                <div class="sx-card-head"><h2 style="color:#a16207"><i class="bi bi-exclamation-triangle-fill me-1"></i>Anomaly Alerts</h2></div>
+                <p style="font-size:.8rem;color:var(--muted)">These transactions have unusual amounts compared to similar entries in the same category.</p>
+                @foreach (var a in Model.Anomalies.Take(5))
+                {
+                    <div class="fin-warn"><strong>@a.Title</strong> (Rs @a.Amount.ToString("N0"))<br/>@a.AnomalyReason</div>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- Chart + Transactions -->
+    <div class="col-lg-8">
+        <div class="sx-card mb-4">
+            <div class="sx-card-head"><h2>6-Month Overview</h2></div>
+            <div class="sx-chart"><canvas id="finChart"></canvas></div>
+        </div>
+
+        <div class="sx-card">
+            <div class="sx-card-head"><h2>Transaction History</h2></div>
+            @if (!Model.Transactions.Any())
+            {
+                <div class="sx-empty"><i class="bi bi-receipt"></i>No transactions yet.</div>
+            }
+            @foreach (var t in Model.Transactions)
+            {
+                <div class="sx-row @(t.IsAnomalous ? "style=background:#fffbeb" : "")">
+                    <div class="sx-row-icon @(t.Type == "Income" ? "teal" : "purple")">
+                        <i class="bi @(t.Type == "Income" ? "bi-arrow-down-circle" : "bi-arrow-up-circle")"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="sx-row-title">@t.Title
+                            @if (t.IsAnomalous){ <span class="sx-tag" style="background:#fef9c3;color:#a16207"><i class="bi bi-exclamation-triangle-fill"></i> Anomaly</span> }
+                        </div>
+                        <div class="sx-row-meta">@t.TransactionDate.ToLocalTime().ToString("dd MMM yyyy") &nbsp; <span class="sx-tag">@t.Category</span></div>
+                        @if (!string.IsNullOrEmpty(t.Notes)){ <div class="sx-row-text">@t.Notes</div> }
+                    </div>
+                    <div class="text-end">
+                        <div style="font-weight:700;color:@(t.Type == "Income" ? "#15803d" : "#b91c1c")">
+                            @(t.Type == "Income" ? "+" : "-")Rs @t.Amount.ToString("N0")
+                        </div>
+                        <form asp-action="DeleteTransaction" asp-route-id="@t.Id" method="post" class="mt-1" onsubmit="return confirm('Delete this transaction?')">
+                            <button class="sx-btn light sm"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function(){
+    var labels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthLabels));
+    var income  = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthIncome));
+    var expense = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthExpense));
+    new Chart(document.getElementById('finChart'), {
+        type:'bar',
+        data:{
+            labels:labels,
+            datasets:[
+                {label:'Income',data:income,backgroundColor:'rgba(16,185,129,.7)',borderRadius:6},
+                {label:'Expense',data:expense,backgroundColor:'rgba(239,68,68,.7)',borderRadius:6}
+            ]
+        },
+        options:{responsive:true,maintainAspectRatio:false,
+            plugins:{legend:{position:'top'}},
+            scales:{y:{beginAtZero:true,ticks:{callback:v=>'Rs '+v.toLocaleString()}}}}
+    });
+})();
+</script>
+}

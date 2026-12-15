@@ -1,0 +1,48 @@
+@model List<MembershipApplication>
+@{
+    ViewData["Title"] = "Review Applications";
+    string? current = ViewBag.Status;
+}
+
+<div class="sx-page-head">
+    <div><h1>Review Applications</h1><p>Accept or reject students who applied to your society.</p></div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a class="sx-btn @(current == null ? "" : "light") sm" asp-action="Applications">All</a>
+        <a class="sx-btn @(current == "Pending" ? "" : "light") sm" asp-action="Applications" asp-route-status="Pending">Pending</a>
+        <a class="sx-btn @(current == "Accepted" ? "" : "light") sm" asp-action="Applications" asp-route-status="Accepted">Accepted</a>
+        <a class="sx-btn @(current == "Rejected" ? "" : "light") sm" asp-action="Applications" asp-route-status="Rejected">Rejected</a>
+    </div>
+</div>
+
+<div class="sx-card">
+    @if (Model.Count == 0)
+    {
+        <div class="sx-empty"><i class="bi bi-inbox"></i>No applications found.</div>
+    }
+    else
+    {
+        <div class="sx-scroll"><table class="sx-table">
+            <thead><tr><th>Student</th><th>Domain</th><th>Reason</th><th>Date</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var a in Model)
+            {
+                <tr>
+                    <td><b>@a.Student?.FullName</b><div class="sx-row-meta">@a.Student?.Email</div></td>
+                    <td>@a.Domain</td>
+                    <td style="max-width:300px"><span class="sx-row-text">@a.Reason</span></td>
+                    <td>@a.AppliedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                    <td><span class="sx-pill @a.Status.ToLower()">@a.Status</span></td>
+                    <td class="text-end">
+                        @if (a.Status == "Pending")
+                        {
+                            <div class="d-flex gap-1 justify-content-end">
+                                <form asp-action="Review" asp-route-id="@a.Id" asp-route-decision="Accepted" method="post"><button class="sx-btn success sm"><i class="bi bi-check-lg"></i> Accept</button></form>
+                                <form asp-action="Review" asp-route-id="@a.Id" asp-route-decision="Rejected" method="post"><button class="sx-btn danger sm"><i class="bi bi-x-lg"></i> Reject</button></form>
+                            </div>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody></table></div>
+    }
+</div>

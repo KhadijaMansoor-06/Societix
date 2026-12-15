@@ -1,0 +1,50 @@
+@model CertificateVerifyViewModel
+@{ ViewData["Title"] = "Verify Certificate"; Layout = "_DashboardLayout"; }
+
+<style>
+.vfy-wrap{max-width:620px;margin:0 auto}
+.vfy-box{background:#fff;border:1px solid var(--border);border-radius:20px;padding:2rem;box-shadow:var(--shadow)}
+.vfy-result{border-radius:16px;padding:1.4rem 1.6rem;margin-top:1.2rem}
+.vfy-result.valid{background:#f0fdf4;border:1.5px solid #86efac}
+.vfy-result.invalid{background:#fff1f2;border:1.5px solid #fda4af}
+.vfy-code{font-family:monospace;font-size:1rem;letter-spacing:.1em;font-weight:700;background:#f1f5f9;padding:.4rem .9rem;border-radius:9px;display:inline-block}
+.vfy-row{display:flex;gap:.6rem;margin:.4rem 0;font-size:.88rem}
+.vfy-label{color:var(--muted);min-width:110px;font-weight:600}
+</style>
+
+<div class="vfy-wrap">
+    <div class="vfy-box">
+        <h1 style="font-size:1.5rem;font-weight:800;margin-bottom:.3rem"><i class="bi bi-patch-check me-2 text-primary"></i>Certificate Verification</h1>
+        <p class="sx-muted">Enter a certificate verification code to check its authenticity.</p>
+
+        <form method="get" asp-action="Verify" class="d-flex gap-2 mt-3">
+            <input name="code" class="form-control" value="@Model.Code" placeholder="e.g. A3F7C2B1D9E4" style="font-family:monospace;letter-spacing:.05em" required />
+            <button class="sx-btn" type="submit"><i class="bi bi-search"></i> Verify</button>
+        </form>
+
+        @if (Model.Searched)
+        {
+            @if (Model.Found != null)
+            {
+                <div class="vfy-result valid">
+                    <div style="font-size:1rem;font-weight:800;color:#15803d;margin-bottom:.7rem">
+                        <i class="bi bi-check-circle-fill me-2"></i>Certificate is Valid
+                    </div>
+                    <div class="vfy-row"><span class="vfy-label">Issued to</span><strong>@Model.Found.Student?.FullName</strong></div>
+                    <div class="vfy-row"><span class="vfy-label">Title</span>@Model.Found.Title</div>
+                    <div class="vfy-row"><span class="vfy-label">Society</span>@Model.Found.Society?.Name</div>
+                    <div class="vfy-row"><span class="vfy-label">Type</span><span class="sx-tag">@Model.Found.Type</span></div>
+                    <div class="vfy-row"><span class="vfy-label">Issued</span>@Model.Found.IssuedAt.ToLocalTime().ToString("dd MMM yyyy")</div>
+                    <div class="vfy-row"><span class="vfy-label">Code</span><span class="vfy-code">@Model.Found.VerificationCode</span></div>
+                </div>
+            }
+            else
+            {
+                <div class="vfy-result invalid">
+                    <div style="font-weight:800;color:#b91c1c"><i class="bi bi-x-circle-fill me-2"></i>Certificate Not Found or Invalid</div>
+                    <p style="margin:.5rem 0 0;font-size:.86rem;color:#9f1239">No valid certificate matches this code. It may have been revoked or the code is incorrect.</p>
+                </div>
+            }
+        }
+    </div>
+</div>

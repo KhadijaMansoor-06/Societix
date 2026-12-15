@@ -1,0 +1,73 @@
+@model CertificateDashboardViewModel
+@{ ViewData["Title"] = "Issue Certificates"; }
+
+<style>
+.ci-stack-info{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:.8rem 1rem;font-size:.82rem;color:#1e40af;margin-bottom:1rem}
+</style>
+
+<div class="sx-page-head">
+    <div><h1>Issue Certificates — @Model.Society.Name</h1>
+         <p>Issue achievement and participation certificates to accepted members.</p></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="sx-card">
+            <div class="sx-card-head"><h2>Issue New Certificate</h2></div>
+            <form asp-action="IssueCertificate" method="post" class="sx-form">
+                <div class="mb-3">
+                    <label>Student</label>
+                    <select name="studentId" class="form-select" required>
+                        <option value="">— Select member —</option>
+                        @foreach (var m in Model.AcceptedMembers)
+                        {
+                            <option value="@m.Id">@m.FullName (@m.UserName)</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3"><label>Certificate Title</label><input name="title" class="form-control" required placeholder="e.g. Outstanding Leadership Award" /></div>
+                <div class="mb-3"><label>Description</label><textarea name="description" rows="3" class="form-control" placeholder="Brief description of the achievement"></textarea></div>
+                <div class="mb-3">
+                    <label>Type</label>
+                    <select name="type" class="form-select">
+                        <option value="Participation">Participation</option>
+                        <option value="Achievement">Achievement</option>
+                        <option value="Leadership">Leadership</option>
+                        <option value="Event">Event</option>
+                    </select>
+                </div>
+                <button class="sx-btn"><i class="bi bi-award"></i> Issue Certificate</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="sx-card">
+            <div class="sx-card-head"><h2>Issued Certificates <span class="sx-muted">(@Model.Issued.Count)</span></h2></div>
+            @if (!Model.Issued.Any())
+            {
+                <div class="sx-empty"><i class="bi bi-award"></i>No certificates issued yet.</div>
+            }
+            @foreach (var c in Model.Issued)
+            {
+                <div class="sx-row">
+                    <div class="sx-row-icon @(c.IsRevoked ? "purple" : "teal")"><i class="bi bi-award"></i></div>
+                    <div class="flex-grow-1">
+                        <div class="sx-row-title">@c.Title
+                            @if (c.IsRevoked){ <span class="sx-tag" style="background:#fee2e2;color:#b91c1c">Revoked</span> }
+                            else{ <span class="sx-tag">@c.Type</span> }
+                        </div>
+                        <div class="sx-row-meta">@c.Student?.FullName &nbsp;·&nbsp; @c.IssuedAt.ToLocalTime().ToString("dd MMM yyyy")</div>
+                        <div style="font-family:monospace;font-size:.78rem;color:var(--muted)">@c.VerificationCode</div>
+                    </div>
+                    @if (!c.IsRevoked)
+                    {
+                        <form asp-action="RevokeCertificate" asp-route-id="@c.Id" method="post" onsubmit="return confirm('Revoke this certificate?')">
+                            <button class="sx-btn danger sm">Revoke</button>
+                        </form>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

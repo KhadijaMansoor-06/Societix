@@ -1,0 +1,140 @@
+@model PortfolioViewModel
+@{ ViewData["Title"] = "My Skill Portfolio"; }
+
+<style>
+.port-hero{background:linear-gradient(120deg,#1c1917,#44403c);color:#fff;border-radius:20px;padding:1.5rem 2rem;margin-bottom:1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.port-hero h1{font-size:1.4rem;font-weight:800;margin:0 0 .2rem}
+.port-hero p{margin:0;font-size:.87rem;color:#d6d3d1}
+.port-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:1.5rem}
+.port-stat{background:#fff;border:1px solid var(--border);border-radius:14px;padding:1rem 1.2rem;display:flex;gap:.8rem;align-items:center;box-shadow:var(--shadow)}
+.port-stat-icon{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-size:1.2rem;flex:none}
+.skill-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:1rem 1.2rem;display:flex;align-items:center;gap:.9rem;box-shadow:var(--shadow);margin-bottom:.7rem;transition:box-shadow .2s}
+.skill-card:hover{box-shadow:0 6px 20px rgba(23,37,84,.09)}
+.skill-icon{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-size:1.1rem;flex:none;background:var(--lav);color:var(--royal)}
+.skill-name{font-weight:700;font-size:.95rem}
+.skill-meta{font-size:.78rem;color:var(--muted)}
+.prof-badge{padding:.18rem .65rem;border-radius:999px;font-size:.72rem;font-weight:700}
+.prof-badge.Beginner{background:#f1f5f9;color:#64748b}
+.prof-badge.Intermediate{background:#dbeafe;color:#1d4ed8}
+.prof-badge.Advanced{background:#dcfce7;color:#15803d}
+.endorsed-badge{font-size:.72rem;font-weight:700;color:#15803d;background:#dcfce7;padding:.12rem .5rem;border-radius:999px}
+.rec-card{background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:.85rem 1rem;margin-bottom:.7rem}
+.rec-name{font-weight:700;font-size:.9rem;color:#a16207}
+.rec-reason{font-size:.8rem;color:#78716c;margin-top:.2rem}
+</style>
+
+<div class="port-hero">
+    <div>
+        <h1><i class="bi bi-mortarboard me-2"></i>Skill Portfolio — @Model.Student.FullName</h1>
+        <p>Add, manage and get endorsements for your skills from society admins.</p>
+    </div>
+    <div style="text-align:right">
+        <div style="font-size:1.8rem;font-weight:800">@Model.TotalSkills</div>
+        <div style="font-size:.85rem;color:#d6d3d1">skills logged</div>
+    </div>
+</div>
+
+<div class="port-stats">
+    <div class="port-stat"><div class="port-stat-icon" style="background:#eff6ff;color:#1d4ed8"><i class="bi bi-collection"></i></div>
+        <div><div style="font-size:1.5rem;font-weight:800">@Model.TotalSkills</div><div class="sx-muted" style="font-size:.8rem">Total Skills</div></div></div>
+    <div class="port-stat"><div class="port-stat-icon" style="background:#dcfce7;color:#15803d"><i class="bi bi-patch-check-fill"></i></div>
+        <div><div style="font-size:1.5rem;font-weight:800">@Model.EndorsedSkills</div><div class="sx-muted" style="font-size:.8rem">Endorsed</div></div></div>
+    @foreach (var kv in Model.ProficiencyBreakdown)
+    {
+        <div class="port-stat"><div class="port-stat-icon" style="background:var(--lav);color:var(--royal)"><i class="bi bi-bar-chart"></i></div>
+            <div><div style="font-size:1.5rem;font-weight:800">@kv.Value</div><div class="sx-muted" style="font-size:.8rem">@kv.Key</div></div></div>
+    }
+</div>
+
+<div class="row g-4">
+    <!-- Skills list -->
+    <div class="col-lg-7">
+        <div class="sx-card">
+            <div class="sx-card-head"><h2>My Skills</h2>
+                <button class="sx-btn sm" data-bs-toggle="collapse" data-bs-target="#addSkillForm">
+                    <i class="bi bi-plus-lg"></i> Add Skill
+                </button>
+            </div>
+
+            <div class="collapse mb-3" id="addSkillForm">
+                <form asp-action="AddSkill" method="post" class="sx-form" style="background:var(--bg);padding:1rem;border-radius:12px">
+                    <div class="row g-2">
+                        <div class="col-md-4"><label>Skill Name</label><input name="skillName" class="form-control" required placeholder="e.g. Python" /></div>
+                        <div class="col-md-3">
+                            <label>Proficiency</label>
+                            <select name="proficiency" class="form-select">
+                                <option>Beginner</option><option>Intermediate</option><option>Advanced</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label>Link to Society <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+                            <select name="societyId" class="form-select">
+                                <option value="">— None —</option>
+                                @if (ViewBag.MySocieties != null)
+                                {
+                                    @foreach (var soc in (List<Societix.Models.Society>)ViewBag.MySocieties)
+                                    {
+                                        <option value="@soc.Id">@soc.Name</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button class="sx-btn w-100">Add</button>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <label>How did you learn it? <span style="font-weight:400;color:var(--muted)">(optional — helps admin endorse)</span></label>
+                        <input name="source" class="form-control" placeholder="e.g. Built web projects during Computing Society workshop" />
+                    </div>
+                    <div style="font-size:.78rem;color:var(--muted);margin-top:.5rem">
+                        <i class="bi bi-info-circle me-1"></i>Linking a society lets that society's admin endorse your skill with a verified badge.
+                    </div>
+                </form>
+            </div>
+
+            @if (!Model.Skills.Any())
+            {
+                <div class="sx-empty"><i class="bi bi-collection"></i>No skills yet. Add your first skill!</div>
+            }
+            @foreach (var s in Model.Skills)
+            {
+                <div class="skill-card">
+                    <div class="skill-icon"><i class="bi bi-code-slash"></i></div>
+                    <div class="flex-grow-1">
+                        <div class="skill-name">@s.SkillName
+                            @if (s.IsEndorsed){ <span class="endorsed-badge ms-1"><i class="bi bi-patch-check-fill"></i> Endorsed</span> }
+                        </div>
+                        <div class="skill-meta">
+                            <span class="prof-badge @s.Proficiency">@s.Proficiency</span>
+                            @if (s.Society != null){ <span class="ms-2"><i class="bi bi-building"></i> @s.Society.Name</span> }
+                        </div>
+                        @if (!string.IsNullOrEmpty(s.Source)){ <div class="skill-meta mt-1">@s.Source</div> }
+                    </div>
+                    <form asp-action="DeleteSkill" asp-route-id="@s.Id" method="post" onsubmit="return confirm('Remove skill?')">
+                        <button class="sx-btn light sm"><i class="bi bi-trash"></i></button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Recommendations -->
+    <div class="col-lg-5">
+        <div class="sx-card">
+            <div class="sx-card-head"><h2><i class="bi bi-stars me-1 text-warning"></i>Recommended Skills</h2></div>
+            <p style="font-size:.8rem;color:var(--muted)">Skills recommended based on your societies and peers.</p>
+            @if (!Model.Recommendations.Any())
+            {
+                <div class="sx-empty" style="padding:1rem"><i class="bi bi-lightbulb"></i>Join more societies to get recommendations.</div>
+            }
+            @foreach (var r in Model.Recommendations)
+            {
+                <div class="rec-card">
+                    <div class="rec-name"><i class="bi bi-lightbulb-fill me-1"></i>@r.SkillName</div>
+                    <div class="rec-reason">@r.Reason</div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

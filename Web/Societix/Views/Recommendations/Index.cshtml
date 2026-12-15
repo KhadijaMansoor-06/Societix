@@ -1,0 +1,98 @@
+@model RecommendationViewModel
+@{ ViewData["Title"] = "Society Recommendations"; }
+
+<style>
+.rec-hero{background:linear-gradient(120deg,#064e3b,#065f46);color:#fff;border-radius:20px;padding:1.5rem 2rem;margin-bottom:1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem}
+.rec-hero h1{font-size:1.4rem;font-weight:800;margin:0 0 .2rem}
+.rec-hero p{margin:0;color:#a7f3d0;font-size:.87rem}
+.rec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.2rem}
+.rec-card{background:#fff;border:1px solid var(--border);border-radius:18px;padding:1.3rem 1.4rem;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s;position:relative;overflow:hidden}
+.rec-card:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(23,37,84,.1)}
+.rec-card::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--teal),var(--royal))}
+.rec-score{position:absolute;top:1rem;right:1rem;background:var(--lav);color:var(--royal);font-size:.75rem;font-weight:700;padding:.2rem .6rem;border-radius:999px}
+.rec-name{font-size:1.05rem;font-weight:800;margin-bottom:.2rem}
+.rec-reason{font-size:.82rem;color:var(--muted);margin:.4rem 0 .8rem;line-height:1.5}
+.rec-cat{display:inline-block;padding:.15rem .6rem;border-radius:999px;font-size:.72rem;font-weight:700;background:var(--lav);color:var(--royal)}
+.rec-empty{background:#fff;border:1px solid var(--border);border-radius:18px;padding:3rem 2rem;text-align:center;color:var(--muted)}
+.rec-info{background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:.75rem 1rem;font-size:.83rem;color:#14532d;margin-bottom:1.3rem}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#34d399;display:inline-block;margin-right:.4rem}
+</style>
+
+<div class="rec-hero">
+    <div>
+        <h1><i class="bi bi-stars me-2"></i>Society Recommendations</h1>
+        <p>Personalised society suggestions based on your interests and activity.</p>
+    </div>
+    <div>
+        <span style="font-size:.78rem;color:#a7f3d0"><span class="live-dot"></span>Auto-refreshes every 2 min</span>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="sx-stat"><div class="sx-stat-icon blue"><i class="bi bi-buildings"></i></div>
+            <div><div class="sx-stat-value">@Model.TotalSocieties</div><div class="sx-stat-label">Total Societies</div></div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sx-stat"><div class="sx-stat-icon teal"><i class="bi bi-check2-circle"></i></div>
+            <div><div class="sx-stat-value">@Model.AlreadyAccepted</div><div class="sx-stat-label">Member of</div></div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sx-stat"><div class="sx-stat-icon amber"><i class="bi bi-clipboard-check"></i></div>
+            <div><div class="sx-stat-value">@Model.AlreadyApplied</div><div class="sx-stat-label">Applied to</div></div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sx-stat"><div class="sx-stat-icon purple"><i class="bi bi-lightbulb"></i></div>
+            <div><div class="sx-stat-value">@Model.Recommendations.Count</div><div class="sx-stat-label">Recommended</div></div></div>
+    </div>
+</div>
+
+@if (!Model.Recommendations.Any())
+{
+    <div class="rec-empty">
+        <i class="bi bi-stars" style="font-size:2rem;color:var(--border);display:block;margin-bottom:.6rem"></i>
+        <strong>No recommendations yet</strong><br/>
+        <span style="font-size:.88rem">Apply to a few societies first so the engine can learn your domain profile.</span>
+    </div>
+}
+else
+{
+    <div class="rec-grid" id="recGrid">
+    @foreach (var r in Model.Recommendations)
+    {
+        <div class="rec-card">
+            <div class="rec-score">Score @r.Score.ToString("0.000")</div>
+            <div class="rec-cat">@r.Category</div>
+            <div class="rec-name mt-2">@r.Name</div>
+            <div class="rec-reason"><i class="bi bi-graph-up me-1"></i>@r.Reason</div>
+            <a class="sx-btn sm" asp-controller="Societies" asp-action="Details" asp-route-id="@r.SocietyId">
+                <i class="bi bi-arrow-right"></i> View Society
+            </a>
+            <a class="sx-btn light sm ms-1" asp-controller="Applications" asp-action="Index" asp-route-societyId="@r.SocietyId">
+                Apply
+            </a>
+        </div>
+    }
+    </div>
+}
+
+@section Scripts {
+<script>
+// CN: Async polling every 2 minutes — lightweight JSON fetch, no full page reload
+(function(){
+    setInterval(function(){
+        fetch('/Recommendations/Refresh')
+            .then(function(r){ return r.ok ? r.json() : null; })
+            .then(function(data){
+                if(!data || !data.length) return;
+                // Silently update scores (no flicker)
+                data.forEach(function(r){
+                    var scoreEl = document.querySelector('[data-soc-id="' + r.societyId + '"] .rec-score');
+                    if(scoreEl) scoreEl.textContent = 'Score ' + r.score.toFixed(3);
+                });
+            })
+            .catch(function(){}); // CN: network error — silent, no UX disruption
+    }, 120000);
+})();
+</script>
+}

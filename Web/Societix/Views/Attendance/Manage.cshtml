@@ -1,0 +1,68 @@
+@model EventAttendanceViewModel
+@{ ViewData["Title"] = "Manage Attendance"; }
+
+<style>
+.att-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem}
+.att-sum-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:1rem 1.2rem;text-align:center;box-shadow:var(--shadow)}
+.att-sum-val{font-size:1.8rem;font-weight:800;line-height:1.1}
+.att-sum-lbl{font-size:.8rem;color:var(--muted)}
+.att-pill{display:inline-flex;align-items:center;gap:.35rem;padding:.22rem .7rem;border-radius:999px;font-size:.75rem;font-weight:700}
+.att-pill.reg{background:#dbeafe;color:#1d4ed8}
+.att-pill.in{background:#dcfce7;color:#15803d}
+.att-pill.ns{background:#fee2e2;color:#b91c1c}
+</style>
+
+<div class="sx-page-head">
+    <div>
+        <h1>@Model.Event.Title</h1>
+        <p><i class="bi bi-geo-alt"></i> @Model.Event.Venue &nbsp; <i class="bi bi-calendar"></i> @Model.Event.EventDate.ToString("dd MMM yyyy h:mm tt")</p>
+    </div>
+</div>
+
+<div class="att-summary">
+    <div class="att-sum-card"><div class="att-sum-val" style="color:var(--royal)">@Model.RegisteredCount</div><div class="att-sum-lbl">Registered</div></div>
+    <div class="att-sum-card"><div class="att-sum-val" style="color:#15803d">@Model.CheckedInCount</div><div class="att-sum-lbl">Checked In</div></div>
+    <div class="att-sum-card"><div class="att-sum-val" style="color:#b91c1c">@Model.NoShowCount</div><div class="att-sum-lbl">No Show</div></div>
+</div>
+
+<div class="sx-card">
+    <div class="sx-card-head"><h2>Attendee List</h2><span class="sx-muted">Queue order</span></div>
+    @if (!Model.Attendees.Any())
+    {
+        <div class="sx-empty"><i class="bi bi-people"></i>No registrations yet.</div>
+    }
+    <div class="table-responsive">
+        <table class="table align-middle" style="font-size:.88rem">
+            <thead style="background:var(--bg)"><tr><th>#</th><th>Student</th><th>Registered</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+            @foreach (var a in Model.Attendees)
+            {
+                var pillClass = a.Status == "CheckedIn" ? "in" : a.Status == "NoShow" ? "ns" : "reg";
+                <tr>
+                    <td><strong>@a.QueuePosition</strong></td>
+                    <td>@a.Student?.FullName <span class="sx-muted" style="font-size:.77rem">@a.Student?.UserName</span></td>
+                    <td>@a.RegisteredAt.ToLocalTime().ToString("dd MMM HH:mm")</td>
+                    <td><span class="att-pill @pillClass">@a.Status</span>
+                        @if (a.CheckedInAt.HasValue){ <span class="sx-muted" style="font-size:.74rem"> @a.CheckedInAt.Value.ToLocalTime().ToString("HH:mm")</span> }
+                    </td>
+                    <td>
+                        @if (a.Status == "Registered")
+                        {
+                            <form asp-action="CheckIn" method="post" class="d-inline me-1">
+                                <input type="hidden" name="attendanceId" value="@a.Id"/>
+                                <input type="hidden" name="eventId" value="@Model.Event.Id"/>
+                                <button class="sx-btn teal sm">Check In</button>
+                            </form>
+                            <form asp-action="MarkNoShow" method="post" class="d-inline">
+                                <input type="hidden" name="attendanceId" value="@a.Id"/>
+                                <input type="hidden" name="eventId" value="@Model.Event.Id"/>
+                                <button class="sx-btn danger sm">No Show</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

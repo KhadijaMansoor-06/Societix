@@ -1,0 +1,27 @@
+@{ ViewData["Title"] = "Event Attendance"; var events = ViewBag.Events as List<SocietyEvent>; }
+
+<div class="sx-page-head">
+    <div><h1>Event Attendance</h1><p>Select an event to manage attendance.</p></div>
+</div>
+
+<div class="sx-card">
+    <div class="sx-card-head"><h2>Your Events</h2></div>
+    @if (events == null || !events.Any())
+    {
+        <div class="sx-empty"><i class="bi bi-calendar-x"></i>No events found.</div>
+    }
+    else
+    {
+        @foreach (var ev in events)
+        {
+            <div class="sx-row">
+                <div class="sx-row-icon"><i class="bi bi-calendar-event"></i></div>
+                <div class="flex-grow-1">
+                    <div class="sx-row-title">@ev.Title</div>
+                    <div class="sx-row-meta"><i class="bi bi-clock"></i> @ev.EventDate.ToString("dd MMM yyyy h:mm tt") &nbsp; <i class="bi bi-geo-alt"></i> @ev.Venue</div>
+                </div>
+                <a class="sx-btn sm" asp-action="Manage" asp-route-eventId="@ev.Id">Manage Attendance</a>
+            </div>
+        }
+    }
+</div>
