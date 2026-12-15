@@ -1,0 +1,41 @@
+@model List<SocietyEvent>
+@{ ViewData["Title"] = "Manage Events"; }
+
+<div class="sx-page-head">
+    <div><h1>Manage Events</h1><p>Create events for your society. Students see them instantly.</p></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="sx-card">
+            <div class="sx-card-head"><h2>Create new event</h2></div>
+            <form asp-action="CreateEvent" method="post" class="sx-form">
+                <div class="mb-3"><label>Title</label><input name="title" class="form-control" required /></div>
+                <div class="mb-3"><label>Venue</label><input name="venue" class="form-control" required /></div>
+                <div class="mb-3"><label>Date &amp; time</label><input name="eventDate" type="datetime-local" class="form-control" required /></div>
+                <div class="mb-3"><label>Description</label><textarea name="description" rows="3" class="form-control"></textarea></div>
+                <button class="sx-btn"><i class="bi bi-plus-lg"></i> Create event</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="sx-card">
+            <div class="sx-card-head"><h2>Your events</h2><span class="sx-muted">@Model.Count</span></div>
+            @if (Model.Count == 0) { <div class="sx-empty"><i class="bi bi-calendar-x"></i>No events yet.</div> }
+            @foreach (var e in Model)
+            {
+                <div class="sx-row">
+                    <div class="sx-date-box @(e.EventDate < DateTime.Today ? "past" : "")"><b>@e.EventDate.Day</b><span>@e.EventDate.ToString("MMM")</span></div>
+                    <div class="flex-grow-1">
+                        <div class="sx-row-title">@e.Title</div>
+                        <div class="sx-row-meta"><i class="bi bi-clock"></i> @e.EventDate.ToString("d MMM yyyy h:mm tt") &nbsp; <i class="bi bi-geo-alt"></i> @e.Venue</div>
+                        @if (!string.IsNullOrWhiteSpace(e.Description)) { <p class="sx-row-text">@e.Description</p> }
+                    </div>
+                    <form asp-action="DeleteEvent" asp-route-id="@e.Id" method="post" onsubmit="return confirm('Delete this event?')">
+                        <button class="sx-btn light sm" title="Delete"><i class="bi bi-trash"></i></button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+</div>

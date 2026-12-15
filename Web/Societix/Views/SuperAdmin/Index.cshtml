@@ -1,0 +1,133 @@
+@model SuperAdminDashboardViewModel
+@{ ViewData["Title"] = "Super Admin Dashboard"; }
+
+<style>
+.sa-hero{background:linear-gradient(120deg,#0f172a,#1e3a8a);color:#fff;border-radius:20px;padding:1.6rem 2rem;margin-bottom:1.5rem}
+.sa-hero h1{font-size:1.6rem;font-weight:800;margin:.25rem 0 .3rem}
+.sa-hero p{color:#bfdbfe;margin:0;font-size:.93rem}
+.sa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem;margin-bottom:1.5rem}
+.sa-stat{background:#fff;border:1px solid var(--border);border-radius:16px;padding:1.1rem 1.3rem;display:flex;gap:.9rem;align-items:center;box-shadow:var(--shadow)}
+.sa-stat-icon{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:1.3rem;flex:none}
+.sa-stat-icon.navy{background:#eff6ff;color:#1d4ed8}
+.sa-stat-icon.teal{background:#ccfbf1;color:#0f766e}
+.sa-stat-icon.amber{background:#fef9c3;color:#a16207}
+.sa-stat-icon.red{background:#fee2e2;color:#b91c1c}
+.sa-stat-icon.purple{background:#f3e8ff;color:#7e22ce}
+.sa-stat-icon.green{background:#dcfce7;color:#15803d}
+.sa-stat-value{font-size:1.6rem;font-weight:800;line-height:1.1}
+.sa-stat-label{color:var(--muted);font-size:.82rem}
+.sa-cluster{background:#f8faff;border:1px solid #dbeafe;border-radius:12px;padding:.85rem 1rem;margin-bottom:.6rem}
+.sa-cluster-title{font-weight:700;font-size:.88rem;color:#1e40af;margin-bottom:.3rem}
+.sa-cluster-soc{font-size:.8rem;color:#374151}
+.sa-cluster-dom{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.4rem}
+.sa-dom-tag{background:#eff6ff;color:#1d4ed8;border-radius:999px;padding:.1rem .6rem;font-size:.72rem;font-weight:600}
+.sa-request{display:flex;align-items:center;gap:.9rem;padding:.85rem 0;border-bottom:1px solid var(--border)}
+.sa-request:last-child{border-bottom:0}
+.sa-req-avatar{width:40px;height:40px;border-radius:11px;background:var(--royal);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.sa-btn-sm{padding:.3rem .8rem;border-radius:9px;font-size:.8rem;font-weight:700;border:0;cursor:pointer}
+.sa-btn-approve{background:#dcfce7;color:#15803d}
+.sa-btn-reject{background:#fee2e2;color:#b91c1c}
+.sa-audit-row{display:flex;align-items:center;gap:.7rem;padding:.6rem 0;border-bottom:1px solid var(--border);font-size:.83rem}
+.sa-audit-row:last-child{border-bottom:0}
+.sa-pill{padding:.18rem .6rem;border-radius:999px;font-size:.72rem;font-weight:700}
+.sa-pill.ok{background:#dcfce7;color:#15803d}
+.sa-pill.fail{background:#fee2e2;color:#b91c1c}
+.sa-pill.warn{background:#fef9c3;color:#a16207}
+</style>
+
+<div class="sa-hero">
+    <h1><i class="bi bi-shield-lock me-2"></i>Super Admin Dashboard</h1>
+    <p>Platform-level overview — all societies, users, security events and cluster analysis.</p>
+</div>
+
+<div class="sa-grid">
+    <div class="sa-stat"><div class="sa-stat-icon navy"><i class="bi bi-people"></i></div><div><div class="sa-stat-value">@Model.TotalStudents</div><div class="sa-stat-label">Students</div></div></div>
+    <div class="sa-stat"><div class="sa-stat-icon teal"><i class="bi bi-buildings"></i></div><div><div class="sa-stat-value">@Model.TotalSocieties</div><div class="sa-stat-label">Societies</div></div></div>
+    <div class="sa-stat"><div class="sa-stat-icon purple"><i class="bi bi-person-badge"></i></div><div><div class="sa-stat-value">@Model.TotalAdmins</div><div class="sa-stat-label">Admins</div></div></div>
+    <div class="sa-stat"><div class="sa-stat-icon amber"><i class="bi bi-hourglass-split"></i></div><div><div class="sa-stat-value">@Model.PendingApprovals</div><div class="sa-stat-label">Pending Approvals</div></div></div>
+    <div class="sa-stat"><div class="sa-stat-icon green"><i class="bi bi-file-earmark-text"></i></div><div><div class="sa-stat-value">@Model.TotalApplications</div><div class="sa-stat-label">Total Applications</div></div></div>
+    <div class="sa-stat"><div class="sa-stat-icon red"><i class="bi bi-exclamation-triangle"></i></div><div><div class="sa-stat-value">@Model.AnomaliesThisWeek</div><div class="sa-stat-label">IDS Anomalies (7d)</div></div></div>
+</div>
+
+<div class="row g-4">
+    <!-- Society Clusters (Graph BFS) -->
+    <div class="col-lg-5">
+        <div class="sx-card">
+            <div class="sx-card-head">
+                <h2><i class="bi bi-diagram-3 me-2 text-primary"></i>Society Clusters</h2>
+                <span class="sx-muted">BFS graph analysis</span>
+            </div>
+            <p class="sx-muted" style="font-size:.8rem;margin-bottom:.85rem">Societies connected by shared domains, discovered via BFS traversal of the domain graph.</p>
+            @if (!Model.SocietyClusters.Any())
+            {
+                <div class="sx-empty"><i class="bi bi-diagram-3"></i>No clusters found.</div>
+            }
+            @foreach (var c in Model.SocietyClusters)
+            {
+                <div class="sa-cluster">
+                    <div class="sa-cluster-title">Cluster @c.ClusterId — @c.SocietyNames.Count @(c.SocietyNames.Count == 1 ? "society" : "societies")</div>
+                    <div class="sa-cluster-soc">@string.Join(", ", c.SocietyNames)</div>
+                    @if (c.SharedDomains.Any())
+                    {
+                        <div class="sa-cluster-dom">
+                            @foreach (var d in c.SharedDomains)
+                            {
+                                <span class="sa-dom-tag">@d</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Pending Admin Approvals -->
+    <div class="col-lg-7">
+        <div class="sx-card mb-4">
+            <div class="sx-card-head">
+                <h2><i class="bi bi-person-check me-2 text-warning"></i>Pending Admin Approvals</h2>
+                <a class="sx-link-sm" asp-action="Approvals">View all</a>
+            </div>
+            @if (!Model.PendingRequests.Any())
+            {
+                <div class="sx-empty"><i class="bi bi-check2-circle"></i>No pending approvals.</div>
+            }
+            @foreach (var r in Model.PendingRequests.Take(4))
+            {
+                <div class="sa-request">
+                    <div class="sa-req-avatar">@r.User?.FullName.FirstOrDefault()</div>
+                    <div class="flex-grow-1">
+                        <div style="font-weight:700">@r.User?.UserName <span class="sx-muted" style="font-weight:400">— @r.SocietyName</span></div>
+                        <div class="sx-muted" style="font-size:.78rem">@r.CreatedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</div>
+                    </div>
+                    <form asp-action="ApproveAdmin" asp-route-id="@r.Id" method="post" class="d-inline">
+                        <button class="sa-btn-sm sa-btn-approve me-1"><i class="bi bi-check2"></i> Approve</button>
+                    </form>
+                    <form asp-action="RejectAdmin" asp-route-id="@r.Id" method="post" class="d-inline">
+                        <button class="sa-btn-sm sa-btn-reject"><i class="bi bi-x"></i> Reject</button>
+                    </form>
+                </div>
+            }
+        </div>
+
+        <div class="sx-card">
+            <div class="sx-card-head">
+                <h2><i class="bi bi-shield-exclamation me-2 text-danger"></i>Recent Security Events</h2>
+                <a class="sx-link-sm" asp-action="AuditLogs">Full audit log</a>
+            </div>
+            @foreach (var l in Model.RecentAuditLogs.Take(8))
+            {
+                <div class="sa-audit-row">
+                    <span class="sa-pill @(l.Success ? "ok" : "fail")">@(l.Success ? "OK" : "FAIL")</span>
+                    <span style="font-weight:600;min-width:120px">@l.Username</span>
+                    <span class="sx-muted flex-grow-1">@l.IpAddress</span>
+                    @if (l.AnomalyFlag != null)
+                    {
+                        <span class="sa-pill warn" title="@l.AnomalyFlag"><i class="bi bi-exclamation-triangle-fill"></i> IDS</span>
+                    }
+                    <span class="sx-muted" style="font-size:.75rem">@l.AttemptedAt.ToLocalTime().ToString("HH:mm dd MMM")</span>
+                </div>
+            }
+        </div>
+    </div>
+</div>

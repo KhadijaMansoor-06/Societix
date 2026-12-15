@@ -1,0 +1,11 @@
+﻿@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var dashboard = new[] { "Admin", "Students", "Applications", "Events", "Announcements",
+                             "Domains", "Societies", "SuperAdmin", "Attendance", "Finance",
+                             "Certificates", "NoticeBoard", "Portfolio",
+                             "Analytics", "Planner", "Recommendations" };
+
+    Layout = controller == "Account" ? "_AuthLayout"
+           : dashboard.Contains(controller) ? "_DashboardLayout"
+           : "_Layout";
+}

@@ -1,0 +1,61 @@
+@model MyCertificatesViewModel
+@{ ViewData["Title"] = "My Certificates"; }
+
+<style>
+.cert-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.2rem}
+.cert-card{background:#fff;border:1px solid var(--border);border-radius:18px;padding:1.4rem;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.cert-card:hover{transform:translateY(-3px);box-shadow:0 12px 32px rgba(23,37,84,.1)}
+.cert-card::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--teal),var(--royal))}
+.cert-card.revoked::before{background:var(--red)}
+.cert-type{display:inline-block;padding:.18rem .65rem;border-radius:999px;font-size:.72rem;font-weight:700;background:var(--lav);color:var(--royal);margin-bottom:.6rem}
+.cert-title{font-size:1.1rem;font-weight:800;margin-bottom:.2rem}
+.cert-soc{color:var(--muted);font-size:.82rem;margin-bottom:.6rem}
+.cert-code{font-family:monospace;font-size:.82rem;background:#f1f5f9;border-radius:8px;padding:.35rem .7rem;letter-spacing:.08em;color:#334155}
+.cert-date{font-size:.77rem;color:var(--muted);margin-top:.5rem}
+.cert-revoked-badge{position:absolute;top:.8rem;right:.8rem;background:#fee2e2;color:#b91c1c;font-size:.7rem;font-weight:700;padding:.15rem .5rem;border-radius:999px}
+.cert-verify-link{font-size:.78rem;color:var(--royal);font-weight:600;margin-top:.5rem;display:inline-flex;align-items:center;gap:.3rem}
+</style>
+
+<div class="sx-page-head">
+    <div><h1>My Certificates</h1><p>Certificates issued by your societies. Each has a unique verification code.</p></div>
+    <a class="sx-btn" asp-action="Verify"><i class="bi bi-patch-check"></i> Verify a Certificate</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="sx-stat"><div class="sx-stat-icon blue"><i class="bi bi-award"></i></div>
+            <div><div class="sx-stat-value">@Model.Total</div><div class="sx-stat-label">Total</div></div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sx-stat"><div class="sx-stat-icon teal"><i class="bi bi-patch-check"></i></div>
+            <div><div class="sx-stat-value">@Model.Active</div><div class="sx-stat-label">Active</div></div></div>
+    </div>
+</div>
+
+@if (!Model.Certificates.Any())
+{
+    <div class="sx-card"><div class="sx-empty"><i class="bi bi-award"></i>No certificates yet. Keep participating in society activities!</div></div>
+}
+else
+{
+    <div class="cert-grid">
+    @foreach (var c in Model.Certificates)
+    {
+        <div class="cert-card @(c.IsRevoked ? "revoked" : "")">
+            @if (c.IsRevoked){ <span class="cert-revoked-badge">Revoked</span> }
+            <div class="cert-type">@c.Type</div>
+            <div class="cert-title">@c.Title</div>
+            <div class="cert-soc"><i class="bi bi-building me-1"></i>@c.Society?.Name</div>
+            @if (!string.IsNullOrEmpty(c.Description)){ <p style="font-size:.84rem;color:var(--muted)">@c.Description</p> }
+            <div class="cert-code"><i class="bi bi-upc-scan me-1"></i>@c.VerificationCode</div>
+            <div class="cert-date"><i class="bi bi-calendar me-1"></i>Issued @c.IssuedAt.ToLocalTime().ToString("dd MMM yyyy")</div>
+            @if (!c.IsRevoked)
+            {
+                <a class="cert-verify-link" asp-action="Verify" asp-route-code="@c.VerificationCode">
+                    <i class="bi bi-box-arrow-up-right"></i> Verify online
+                </a>
+            }
+        </div>
+    }
+    </div>
+}

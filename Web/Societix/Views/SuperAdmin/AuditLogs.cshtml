@@ -1,0 +1,65 @@
+@model AuditLogViewModel
+@{ ViewData["Title"] = "Security Audit Logs"; }
+
+<style>
+.al-stat{display:flex;gap:.8rem;align-items:center;background:#fff;border:1px solid var(--border);border-radius:14px;padding:.9rem 1.1rem;box-shadow:var(--shadow)}
+.al-stat-icon{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-size:1.2rem;flex:none}
+.al-pill{display:inline-block;padding:.18rem .6rem;border-radius:999px;font-size:.72rem;font-weight:700}
+.al-pill.ok{background:#dcfce7;color:#15803d}
+.al-pill.fail{background:#fee2e2;color:#b91c1c}
+.al-pill.warn{background:#fef9c3;color:#a16207}
+.al-flag{font-size:.77rem;color:#92400e;background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:.2rem .55rem;display:inline-block;margin-top:.2rem}
+</style>
+
+<div class="sx-page-head">
+    <div><h1><i class="bi bi-journal-code me-2"></i>Security Audit Log</h1>
+         <p>IDS-flagged events are highlighted. Analysis uses brute-force detection, credential stuffing detection, velocity anomaly, after-hours detection and statistical Z-score outliers.</p></div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="al-stat"><div class="al-stat-icon" style="background:#eff6ff;color:#1d4ed8"><i class="bi bi-list-check"></i></div>
+            <div><div style="font-size:1.5rem;font-weight:800">@Model.TotalAttempts</div><div class="sx-muted" style="font-size:.8rem">Total attempts</div></div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="al-stat"><div class="al-stat-icon" style="background:#fee2e2;color:#b91c1c"><i class="bi bi-x-circle"></i></div>
+            <div><div style="font-size:1.5rem;font-weight:800">@Model.FailedAttempts</div><div class="sx-muted" style="font-size:.8rem">Failed logins</div></div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="al-stat"><div class="al-stat-icon" style="background:#fef9c3;color:#a16207"><i class="bi bi-exclamation-triangle"></i></div>
+            <div><div style="font-size:1.5rem;font-weight:800">@Model.TotalAnomalies</div><div class="sx-muted" style="font-size:.8rem">IDS anomalies</div></div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="al-stat"><div class="al-stat-icon" style="background:#dcfce7;color:#15803d"><i class="bi bi-check-circle"></i></div>
+            <div><div style="font-size:1.5rem;font-weight:800">@(Model.TotalAttempts - Model.FailedAttempts)</div><div class="sx-muted" style="font-size:.8rem">Successful logins</div></div></div>
+    </div>
+</div>
+
+<div class="sx-card">
+    <div class="sx-card-head"><h2>Log entries</h2></div>
+    <div class="table-responsive">
+        <table class="table align-middle" style="font-size:.84rem">
+            <thead style="background:var(--bg)">
+                <tr><th>Time</th><th>Username</th><th>Role</th><th>IP Address</th><th>Result</th><th>IDS Flag</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var l in Model.Logs)
+            {
+                <tr @(l.AnomalyFlag != null ? "style=background:#fffbeb" : "")>
+                    <td style="white-space:nowrap">@l.AttemptedAt.ToLocalTime().ToString("dd MMM HH:mm:ss")</td>
+                    <td><strong>@l.Username</strong></td>
+                    <td>@l.Role</td>
+                    <td style="font-family:monospace">@l.IpAddress</td>
+                    <td><span class="al-pill @(l.Success ? "ok" : "fail")">@(l.Success ? "Success" : "Failed")</span></td>
+                    <td>
+                        @if (l.AnomalyFlag != null)
+                        {
+                            <span class="al-flag"><i class="bi bi-exclamation-triangle-fill me-1"></i>@l.AnomalyFlag</span>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

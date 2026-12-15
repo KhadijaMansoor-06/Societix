@@ -1,0 +1,78 @@
+@model NoticePostDetailViewModel
+@{ ViewData["Title"] = Model.Post.Title; }
+
+<style>
+.np-body{background:#fff;border:1px solid var(--border);border-radius:18px;padding:1.6rem 1.8rem;box-shadow:var(--shadow);margin-bottom:1.5rem}
+.np-tag{display:inline-block;padding:.18rem .65rem;border-radius:999px;font-size:.72rem;font-weight:700;background:var(--lav);color:var(--royal);margin-bottom:.5rem}
+.np-tag.Announcement{background:#fef9c3;color:#a16207}
+.np-tag.Discussion{background:#f0fdf4;color:#15803d}
+.np-tag.Resource{background:#f3e8ff;color:#7e22ce}
+.np-title{font-size:1.5rem;font-weight:800;margin-bottom:.3rem}
+.np-meta{font-size:.82rem;color:var(--muted);margin-bottom:1rem}
+.np-text{line-height:1.75;color:var(--text)}
+.cm-thread{margin-top:1.5rem}
+.cm-node{margin-bottom:.8rem}
+.cm-bubble{background:#f8fafc;border:1px solid var(--border);border-radius:14px;padding:.85rem 1rem}
+.cm-bubble.reply{background:#fffbeb;border-color:#fde68a;margin-left:2rem}
+.cm-author{font-weight:700;font-size:.85rem}
+.cm-time{font-size:.75rem;color:var(--muted);margin-left:.5rem}
+.cm-body{font-size:.87rem;margin:.35rem 0 0}
+.cm-reply-btn{font-size:.77rem;color:var(--royal);font-weight:600;background:none;border:0;padding:0;cursor:pointer;margin-top:.3rem}
+.cm-reply-form{display:none;margin-top:.6rem;margin-left:2rem}
+.cm-reply-form.show{display:block}
+</style>
+
+<div class="np-body">
+    <span class="np-tag @Model.Post.Tag">@Model.Post.Tag</span>
+    @if (Model.Post.IsPinned){ <span style="color:#f59e0b;font-size:.78rem;font-weight:700;margin-left:.5rem"><i class="bi bi-pin-angle-fill"></i> Pinned</span> }
+    <div class="np-title">@Model.Post.Title</div>
+    <div class="np-meta">
+        Posted by <strong>@Model.Post.Author?.FullName</strong> &nbsp;·&nbsp;
+        @Model.Post.CreatedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm") &nbsp;·&nbsp;
+        <a asp-action="Index" asp-route-societyId="@Model.Post.SocietyId" class="sx-link-sm">@Model.Post.Society?.Name Board</a>
+    </div>
+    <div class="np-text">@Model.Post.Body</div>
+
+    @if (User.IsInRole("Admin"))
+    {
+        <div class="d-flex gap-2 mt-3">
+            <form asp-action="TogglePin" asp-route-id="@Model.Post.Id" method="post">
+                <button class="sx-btn light sm"><i class="bi bi-pin-angle"></i> @(Model.Post.IsPinned ? "Unpin" : "Pin")</button>
+            </form>
+            <form asp-action="DeletePost" asp-route-id="@Model.Post.Id" method="post" onsubmit="return confirm('Delete this post and all its comments?')">
+                <button class="sx-btn danger sm"><i class="bi bi-trash"></i> Delete</button>
+            </form>
+        </div>
+    }
+</div>
+
+<!-- Comments -->
+<div class="sx-card">
+    <div class="sx-card-head">
+        <h2>Replies <span class="sx-muted">(@Model.Post.Comments.Count)</span></h2>
+    </div>
+
+    <div class="cm-thread">
+        @await Html.PartialAsync("_CommentNodes", Model.CommentTree)
+    </div>
+
+    @if (Model.CanComment)
+    {
+        <form asp-action="AddComment" method="post" class="sx-form mt-3">
+            <input type="hidden" name="postId" value="@Model.Post.Id" />
+            <div class="mb-2">
+                <textarea name="body" rows="3" class="form-control" required placeholder="Write a reply..."></textarea>
+            </div>
+            <button class="sx-btn sm"><i class="bi bi-send"></i> Reply</button>
+        </form>
+    }
+</div>
+
+<script>
+document.querySelectorAll('.cm-reply-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+        var form = document.getElementById('reply-' + btn.dataset.id);
+        if(form) form.classList.toggle('show');
+    });
+});
+</script>

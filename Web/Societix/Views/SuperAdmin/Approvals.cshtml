@@ -1,0 +1,63 @@
+@model List<AdminApprovalRequest>
+@{ ViewData["Title"] = "Admin Approvals"; }
+
+<div class="sx-page-head">
+    <div><h1>Admin Registration Approvals</h1><p>Review and approve or reject society admin registration requests.</p></div>
+</div>
+
+<div class="sx-card">
+    <div class="sx-card-head"><h2>Requests <span class="sx-muted">(@Model.Count)</span></h2></div>
+    @if (!Model.Any())
+    {
+        <div class="sx-empty"><i class="bi bi-inbox"></i>No requests yet.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle" style="font-size:.88rem">
+                <thead style="background:var(--bg)">
+                    <tr>
+                        <th>Username</th><th>Society</th><th>Submitted</th>
+                        <th>Status</th><th>Document</th><th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td><strong>@r.User?.UserName</strong><br/><span style="color:var(--muted);font-size:.77rem">@r.User?.Email</span></td>
+                        <td>@r.SocietyName</td>
+                        <td>@r.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                        <td>
+                            @{
+                                var pClass = r.Status == "Approved" ? "teal" : r.Status == "Rejected" ? "purple" : "amber";
+                            }
+                            <span class="sx-tag" style="background:var(--@pClass == "amber" ? "#fef9c3" : "inherit")">@r.Status</span>
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(r.VerificationDocumentPath))
+                            { <span style="font-size:.77rem;color:var(--muted)"><i class="bi bi-paperclip"></i> @r.VerificationDocumentPath</span> }
+                        </td>
+                        <td>
+                            @if (r.Status == "Pending")
+                            {
+                                <form asp-action="ApproveAdmin" asp-route-id="@r.Id" method="post" class="d-inline me-1">
+                                    <button class="sx-btn teal sm">Approve</button>
+                                </form>
+                                <form asp-action="RejectAdmin" asp-route-id="@r.Id" method="post" class="d-inline">
+                                    <input type="hidden" name="reason" value="Insufficient documentation" />
+                                    <button class="sx-btn danger sm">Reject</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="sx-muted">@r.ReviewedAt?.ToLocalTime().ToString("dd MMM")</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

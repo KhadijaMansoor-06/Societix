@@ -1,0 +1,35 @@
+@model List<Society>
+@{ ViewData["Title"] = "All Societies"; }
+
+<div class="sx-page-head">
+    <div><h1>All Societies</h1><p>Platform-level society management. Deletions are permanent and cascade to all related data.</p></div>
+</div>
+
+<div class="sx-card">
+    <div class="sx-card-head"><h2>Societies <span class="sx-muted">(@Model.Count)</span></h2></div>
+    <div class="table-responsive">
+        <table class="table align-middle" style="font-size:.88rem">
+            <thead style="background:var(--bg)">
+                <tr><th>#</th><th>Name</th><th>Category</th><th>Admin</th><th>Domains</th><th></th></tr>
+            </thead>
+            <tbody>
+            @foreach (var s in Model)
+            {
+                <tr>
+                    <td class="sx-muted">@s.Id</td>
+                    <td><strong>@s.Name</strong></td>
+                    <td><span class="sx-tag">@s.Category</span></td>
+                    <td>@(s.AdminUserId != null ? "Assigned" : "—")</td>
+                    <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="@s.Domains">@s.Domains</td>
+                    <td>
+                        <form asp-action="DeleteSociety" asp-route-id="@s.Id" method="post"
+                              onsubmit="return confirm('Delete @s.Name and ALL its data? This cannot be undone.')">
+                            <button class="sx-btn danger sm"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

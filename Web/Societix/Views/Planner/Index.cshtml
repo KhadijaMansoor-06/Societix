@@ -1,0 +1,185 @@
+@using Societix.Services
+@model PlannerViewModel
+@{ ViewData["Title"] = "Academic Planner"; }
+
+<style>
+.pl-hero{background:linear-gradient(120deg,#1e1b4b,#4338ca);color:#fff;border-radius:20px;padding:1.5rem 2rem;margin-bottom:1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem}
+.pl-hero h1{font-size:1.4rem;font-weight:800;margin:0 0 .2rem}
+.pl-hero p{margin:0;color:#c7d2fe;font-size:.87rem}
+.pl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem;margin-bottom:1.5rem}
+.pl-stat{background:#fff;border:1px solid var(--border);border-radius:14px;padding:1rem 1.2rem;text-align:center;box-shadow:var(--shadow)}
+.pl-stat-val{font-size:1.6rem;font-weight:800;line-height:1.1}
+.pl-stat-lbl{font-size:.8rem;color:var(--muted)}
+.pl-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:1rem 1.2rem;display:flex;align-items:center;gap:.9rem;margin-bottom:.7rem;box-shadow:var(--shadow);transition:box-shadow .2s}
+.pl-card:hover{box-shadow:0 6px 20px rgba(23,37,84,.09)}
+.pl-card.done{opacity:.55}
+.pl-prio{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:.9rem;flex:none;color:#fff}
+.pl-prio.p1{background:#dc2626}.pl-prio.p2{background:#ea580c}.pl-prio.p3{background:#ca8a04}
+.pl-prio.p4{background:#16a34a}.pl-prio.p5{background:#0891b2}
+.pl-title{font-weight:700;font-size:.92rem}
+.pl-meta{font-size:.77rem;color:var(--muted)}
+.pl-overdue{color:#dc2626;font-weight:700}
+.pl-poisson{background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:.8rem 1.1rem;font-size:.84rem;color:#14532d;margin-bottom:1.3rem}
+.pl-filter{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.85rem}
+.pl-chip{padding:.28rem .8rem;border-radius:999px;border:1px solid var(--border);background:#fff;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .15s}
+.pl-chip.active,.pl-chip:hover{background:var(--royal);color:#fff;border-color:var(--royal)}
+</style>
+
+<div class="pl-hero">
+    <div>
+        <h1><i class="bi bi-journal-check me-2"></i>Academic Planner</h1>
+        <p>Organise your tasks by priority and track your event attendance.</p>
+    </div>
+    <button class="sx-btn sm" data-bs-toggle="collapse" data-bs-target="#addForm">
+        <i class="bi bi-plus-lg"></i> Add Task
+    </button>
+</div>
+
+<!-- Add Task Form -->
+<div class="collapse mb-4" id="addForm">
+    <div class="sx-card">
+        <div class="sx-card-head"><h2>New Task</h2></div>
+        <form asp-action="AddTask" method="post" class="sx-form">
+            <div class="row g-2">
+                <div class="col-md-4"><label>Title</label><input name="title" class="form-control" required placeholder="e.g. Submit society report" /></div>
+                <div class="col-md-2">
+                    <label>Category</label>
+                    <select name="category" class="form-select">
+                        <option>Academic</option><option>Society</option><option>Event</option>
+                        <option>Personal</option><option>General</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label>Priority</label>
+                    <select name="priority" class="form-select">
+                        <option value="1">1 — Critical</option><option value="2">2 — High</option>
+                        <option value="3" selected>3 — Medium</option><option value="4">4 — Low</option>
+                        <option value="5">5 — Optional</option>
+                    </select>
+                </div>
+                <div class="col-md-2"><label>Due Date</label><input name="dueDate" type="date" class="form-control" value="@DateTime.Today.AddDays(7).ToString("yyyy-MM-dd")" /></div>
+                <div class="col-md-2 d-flex align-items-end"><button class="sx-btn w-100">Add</button></div>
+            </div>
+            <div class="mt-2"><label>Note (optional)</label><input name="note" class="form-control" placeholder="Any additional detail..." /></div>
+        </form>
+    </div>
+</div>
+
+<!-- Stats -->
+<div class="pl-grid">
+    <div class="pl-stat"><div class="pl-stat-val">@Model.Total</div><div class="pl-stat-lbl">Total Tasks</div></div>
+    <div class="pl-stat"><div class="pl-stat-val" style="color:#15803d">@Model.Done</div><div class="pl-stat-lbl">Completed</div></div>
+    <div class="pl-stat"><div class="pl-stat-val" style="color:#b91c1c">@Model.Overdue</div><div class="pl-stat-lbl">Overdue</div></div>
+    <div class="pl-stat"><div class="pl-stat-val">@(Model.Total - Model.Done)</div><div class="pl-stat-lbl">Pending</div></div>
+</div>
+
+<!-- Poisson insight -->
+@if (Model.PoissonLambda > 0 || Model.PoissonNarrative.Length > 10)
+{
+    <div class="pl-poisson"><i class="bi bi-graph-up me-2"></i><strong>Poisson Model:</strong> @Model.PoissonNarrative</div>
+}
+
+<div class="row g-4">
+    <!-- Task List (Min-Heap sorted) -->
+    <div class="col-lg-8">
+        <div class="sx-card">
+            <div class="sx-card-head">
+                <h2>Tasks</h2>
+            </div>
+
+            @if (Model.Categories.Any())
+            {
+                <div class="pl-filter" id="catFilter">
+                    <button class="pl-chip active" data-cat="">All</button>
+                    @foreach (var cat in Model.Categories)
+                    { <button class="pl-chip" data-cat="@cat">@cat</button> }
+                </div>
+            }
+
+            @if (!Model.Sorted.Any())
+            {
+                <div class="sx-empty"><i class="bi bi-journal-x"></i>No tasks yet. Add your first task!</div>
+            }
+            @foreach (var t in Model.Sorted)
+            {
+                var overdue = !t.IsDone && t.DueDate < DateTime.UtcNow;
+                var prioClass = $"p{t.Priority}";
+                var prioLabel = t.Priority switch { 1 => "C", 2 => "H", 3 => "M", 4 => "L", _ => "O" };
+                <div class="pl-card @(t.IsDone ? "done" : "")" data-cat="@t.Category" id="task-@t.Id">
+                    <div class="pl-prio @prioClass">@prioLabel</div>
+                    <div class="flex-grow-1">
+                        <div class="pl-title @(t.IsDone ? "text-decoration-line-through" : "")">@t.Title</div>
+                        <div class="pl-meta">
+                            <span class="sx-tag">@t.Category</span>
+                            <span class="ms-2 @(overdue ? "pl-overdue" : "")">
+                                <i class="bi bi-calendar me-1"></i>@t.DueDate.ToLocalTime().ToString("dd MMM yyyy")
+                                @if (overdue){ <span> — Overdue</span> }
+                            </span>
+                        </div>
+                        @if (!string.IsNullOrEmpty(t.Note)){ <div class="pl-meta mt-1">@t.Note</div> }
+                    </div>
+                    <div class="d-flex flex-column gap-1">
+                        <form asp-action="ToggleDone" asp-route-id="@t.Id" method="post">
+                            <button class="sx-btn @(t.IsDone ? "light" : "teal") sm" title="@(t.IsDone ? "Mark pending" : "Mark done")">
+                                <i class="bi @(t.IsDone ? "bi-arrow-counterclockwise" : "bi-check2")"></i>
+                            </button>
+                        </form>
+                        <form asp-action="DeleteTask" asp-route-id="@t.Id" method="post" onsubmit="return confirm('Delete?')">
+                            <button class="sx-btn danger sm"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Summary Panel -->
+    <div class="col-lg-4">
+        <div class="sx-card">
+            <div class="sx-card-head"><h2>Priority Guide</h2></div>
+            @foreach (var (num, lbl, col) in new[]{(1,"Critical","#dc2626"),(2,"High","#ea580c"),(3,"Medium","#ca8a04"),(4,"Low","#16a34a"),(5,"Optional","#0891b2")})
+            {
+                int cnt = Model.Sorted.Count(t => t.Priority == num && !t.IsDone);
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <div style="width:34px;height:34px;border-radius:9px;background:@col;color:#fff;display:grid;place-items:center;font-weight:800;flex:none">@num</div>
+                    <div class="flex-grow-1" style="font-size:.88rem;font-weight:600">@lbl</div>
+                    <span class="sx-muted" style="font-size:.8rem">@cnt pending</span>
+                </div>
+            }
+        </div>
+
+        @if (Model.PoissonLambda > 0)
+        {
+            <div class="sx-card mt-3">
+                <div class="sx-card-head"><h2>Attendance Forecast</h2></div>
+                <div style="font-size:.84rem;color:var(--muted)">
+                    <div class="mb-1">Monthly rate (λ): <strong>@Model.PoissonLambda events</strong></div>
+                    @foreach (var k in new[]{1,2,3})
+                    {
+                        double p = PoissonModel.ProbAtLeast(Model.PoissonLambda, k);
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>P(≥@k events)</span>
+                            <strong style="color:@(p > 0.6 ? "#15803d" : p > 0.3 ? "#a16207" : "#b91c1c")">@p.ToString("P0")</strong>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+// Category filter — calls AVL-backed endpoint or filters locally
+document.querySelectorAll('.pl-chip').forEach(function(btn){
+    btn.addEventListener('click', function(){
+        document.querySelectorAll('.pl-chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        var cat = btn.dataset.cat;
+        document.querySelectorAll('.pl-card').forEach(function(card){
+            card.hidden = cat && card.dataset.cat !== cat;
+        });
+    });
+});
+</script>
+}

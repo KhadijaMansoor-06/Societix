@@ -1,0 +1,32 @@
+@model List<CommentNode>
+
+@foreach (var node in Model)
+{
+    <div class="cm-node">
+        <div class="cm-bubble @(node.Comment.ParentCommentId.HasValue ? "reply" : "")">
+            <div>
+                <span class="cm-author">@node.Comment.Author?.FullName</span>
+                <span class="cm-time">@node.Comment.CreatedAt.ToLocalTime().ToString("dd MMM HH:mm")</span>
+            </div>
+            <div class="cm-body">@node.Comment.Body</div>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <button class="cm-reply-btn" data-id="@node.Comment.Id">
+                    <i class="bi bi-reply"></i> Reply
+                </button>
+                <div class="cm-reply-form" id="reply-@node.Comment.Id">
+                    <form asp-action="AddComment" asp-controller="NoticeBoard" method="post">
+                        <input type="hidden" name="postId" value="@node.Comment.PostId" />
+                        <input type="hidden" name="parentCommentId" value="@node.Comment.Id" />
+                        <textarea name="body" rows="2" class="form-control mb-1" placeholder="Reply..." required></textarea>
+                        <button class="sx-btn sm" type="submit"><i class="bi bi-send"></i> Reply</button>
+                    </form>
+                </div>
+            }
+        </div>
+        @if (node.Children.Any())
+        {
+            @await Html.PartialAsync("_CommentNodes", node.Children)
+        }
+    </div>
+}
