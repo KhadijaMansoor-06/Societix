@@ -6,7 +6,12 @@ using Societix.Models;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
-
+// HTTP client used to call the Societix API (our server)
+builder.Services.AddHttpClient("SocietixApi", c =>
+{
+    c.BaseAddress = new Uri(builder.Configuration["ApiBaseUrl"] ?? "http://localhost:5171/");
+    c.Timeout = TimeSpan.FromSeconds(10);
+});
 // ---------- Database (SQL Server) ----------
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
